@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Loader2Icon } from "lucide-react"
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { z } from "zod"
@@ -15,8 +15,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { FormField } from "@/components/common/FormField"
 import { ROLE_LABEL, STATUS_LABEL } from "@/config/app"
 import { errorMessage } from "@/lib/api"
 import { useCreateUser, useUpdateUser } from "@/services/users"
@@ -51,7 +51,10 @@ interface UserFormDialogProps {
   user?: User | null
 }
 
-export function UserFormDialog({ open, onOpenChange, user = null }: UserFormDialogProps) {
+export function UserFormDialog({ open, onOpenChange, user: userProp = null }: UserFormDialogProps) {
+  // Keep showing the last user while the dialog animates closed, so it does not flash "New".
+  const [user, setUser] = useState(userProp)
+  if (open && userProp !== user) setUser(userProp)
   const isEdit = user !== null
   const createUser = useCreateUser()
   const updateUser = useUpdateUser()
@@ -96,10 +99,10 @@ export function UserFormDialog({ open, onOpenChange, user = null }: UserFormDial
         </DialogHeader>
 
         <form id="user-form" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-          <Field id="name" label="Name" error={errors.name?.message}>
+          <FormField id="name" label="Name" error={errors.name?.message}>
             <Input id="name" autoComplete="off" aria-invalid={errors.name ? true : undefined} {...register("name")} />
-          </Field>
-          <Field id="email" label="Email" error={errors.email?.message}>
+          </FormField>
+          <FormField id="email" label="Email" error={errors.email?.message}>
             <Input
               id="email"
               type="email"
@@ -107,8 +110,8 @@ export function UserFormDialog({ open, onOpenChange, user = null }: UserFormDial
               aria-invalid={errors.email ? true : undefined}
               {...register("email")}
             />
-          </Field>
-          <Field
+          </FormField>
+          <FormField
             id="password"
             label={isEdit ? "New password" : "Password"}
             hint={isEdit ? "Leave empty to keep the current password." : undefined}
@@ -121,10 +124,10 @@ export function UserFormDialog({ open, onOpenChange, user = null }: UserFormDial
               aria-invalid={errors.password ? true : undefined}
               {...register("password")}
             />
-          </Field>
+          </FormField>
 
           <div className="grid grid-cols-2 gap-3">
-            <Field id="role" label="Role">
+            <FormField id="role" label="Role">
               <Controller
                 control={control}
                 name="role"
@@ -143,8 +146,8 @@ export function UserFormDialog({ open, onOpenChange, user = null }: UserFormDial
                   </Select>
                 )}
               />
-            </Field>
-            <Field id="status" label="Status">
+            </FormField>
+            <FormField id="status" label="Status">
               <Controller
                 control={control}
                 name="status"
@@ -167,7 +170,7 @@ export function UserFormDialog({ open, onOpenChange, user = null }: UserFormDial
                   </Select>
                 )}
               />
-            </Field>
+            </FormField>
           </div>
         </form>
 
@@ -182,27 +185,5 @@ export function UserFormDialog({ open, onOpenChange, user = null }: UserFormDial
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
-}
-
-interface FieldProps {
-  id: string
-  label: string
-  hint?: string
-  error?: string
-  children: React.ReactNode
-}
-
-function Field({ id, label, hint, error, children }: FieldProps) {
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={id}>{label}</Label>
-      {children}
-      {error ? (
-        <p className="text-sm text-destructive">{error}</p>
-      ) : (
-        hint && <p className="text-xs text-muted-foreground">{hint}</p>
-      )}
-    </div>
   )
 }

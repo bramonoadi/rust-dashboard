@@ -11,7 +11,7 @@ import {
   SearchIcon,
   SettingsIcon,
   SunIcon,
-  ZapIcon,
+  TargetIcon,
 } from "lucide-react"
 import { useTheme } from "next-themes"
 import { toast } from "sonner"
@@ -30,12 +30,13 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { NameAvatar } from "@/components/common/NameAvatar"
-import { APP_NAME, APP_PLAN, PRIMARY_NAV, SAVED_VIEWS, SEAT_LIMIT } from "@/config/app"
+import { APP_NAME, PRIMARY_NAV, SAVED_VIEWS } from "@/config/app"
 import { errorMessage } from "@/lib/api"
 import { cn } from "@/lib/utils"
 import { meQuery, useLogout } from "@/services/auth"
 import { overviewQuery } from "@/services/overview"
 import { UsageCard } from "./UsageCard"
+import { useSalesTarget } from "./useSalesTarget"
 import { focusGlobalSearch, useSidebar } from "./sidebar-context"
 
 import type { ReactElement } from "react"
@@ -75,6 +76,7 @@ export function Sidebar({ className, rail = false }: SidebarProps) {
 
 function SidebarFull({ className }: { className?: string }) {
   const { toggleCollapsed, setMobileOpen } = useSidebar()
+  const target = useSalesTarget()
   const { data: me } = useQuery(meQuery)
   const { data: overview } = useQuery(overviewQuery)
   const navigate = useNavigate()
@@ -173,16 +175,18 @@ function SidebarFull({ className }: { className?: string }) {
       </nav>
 
       <UsageCard
-        title="Seats"
-        badge={APP_PLAN}
-        used={overview?.totals.total_users ?? 0}
-        limit={SEAT_LIMIT}
-        unit="seats"
-        footnote={`${overview?.totals.active_users ?? 0} active now`}
-        actionLabel="Manage"
+        icon={TargetIcon}
+        title="Sales target"
+        badge="30 days"
+        value={target.revenueLabel}
+        caption={`of ${target.targetLabel}`}
+        progress={target.progress}
+        meterLabel={`${target.percent}% of the sales target`}
+        footnote={`${target.pending} pending orders`}
+        actionLabel="Review"
         onAction={() => {
           closeMobile()
-          void navigate({ to: "/users" })
+          void navigate({ to: "/orders", search: { status: "pending" } })
         }}
       />
 
@@ -200,7 +204,8 @@ function SidebarRail({ className }: { className?: string }) {
   const activeRole = location.pathname === "/users" ? new URLSearchParams(location.searchStr).get("role") : null
 
   const counts = { users: overview?.totals.total_users }
-  const seatsLeft = Math.max(SEAT_LIMIT - (overview?.totals.total_users ?? 0), 0)
+  const target = useSalesTarget()
+  const targetLabel = `Sales target: ${target.percent}% · ${target.revenueLabel} of ${target.targetLabel}`
 
   const railLink = (key: string, label: string, link: ReactElement) => (
     <li key={key}>
@@ -288,14 +293,14 @@ function SidebarRail({ className }: { className?: string }) {
         </ul>
       </nav>
 
-      <RailTip label={`Seats: ${seatsLeft} of ${SEAT_LIMIT} left`}>
+      <RailTip label={targetLabel}>
         <button
           type="button"
-          aria-label={`Seats: ${seatsLeft} of ${SEAT_LIMIT} left`}
-          onClick={() => void navigate({ to: "/users" })}
+          aria-label={targetLabel}
+          onClick={() => void navigate({ to: "/" })}
           className={cn(railItemClass, "border border-sidebar-border")}
         >
-          <ZapIcon className="size-4" />
+          <TargetIcon className="size-4" />
         </button>
       </RailTip>
 

@@ -1,19 +1,18 @@
-import { EyeIcon, HomeIcon, PenLineIcon, SettingsIcon, ShieldIcon, ShoppingCartIcon, UsersIcon } from "lucide-react"
+import { EyeIcon, HomeIcon, PackageIcon, PenLineIcon, SettingsIcon, ShieldIcon, ShoppingCartIcon, UsersIcon } from "lucide-react"
 
 import type { LucideIcon } from "lucide-react"
-import type { OrderStatus, Role } from "@/types/api"
+import type { OrderStatus, Role, StockLevel } from "@/types/api"
 
 /** Change these when starting a new project from this template. */
 export const APP_NAME = "Dashboard"
-export const APP_PLAN = "Pro"
 /** ISO 4217 code for prices; the API sends amounts in minor units (cents / sen). */
 export const CURRENCY = "IDR"
-/** Seats shown in the sidebar usage card. */
-export const SEAT_LIMIT = 50
+/** Revenue goal for a rolling 30 days, in whole currency units; shown in the sidebar card. */
+export const SALES_TARGET_30D = 150_000_000
 
 export interface NavLink {
   label: string
-  to: "/" | "/orders" | "/users" | "/settings"
+  to: "/" | "/orders" | "/products" | "/users" | "/settings"
   icon: LucideIcon
   /** Exact match for the active state (needed for "/"). */
   exact?: boolean
@@ -24,6 +23,7 @@ export interface NavLink {
 export const PRIMARY_NAV: NavLink[] = [
   { label: "Home", to: "/", icon: HomeIcon, exact: true },
   { label: "Orders", to: "/orders", icon: ShoppingCartIcon },
+  { label: "Products", to: "/products", icon: PackageIcon },
   { label: "Users", to: "/users", icon: UsersIcon, countKey: "users" },
   { label: "Settings", to: "/settings", icon: SettingsIcon },
 ]
@@ -59,4 +59,13 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   shipped: "Shipped",
   delivered: "Delivered",
   cancelled: "Cancelled",
+}
+
+/** Same threshold as the API's LOW_STOCK_LEVEL. */
+export const LOW_STOCK_LEVEL = 10
+
+export const STOCK_LEVEL_LABEL: Record<StockLevel, string> = {
+  in: "In stock",
+  low: "Low stock",
+  out: "Out of stock",
 }

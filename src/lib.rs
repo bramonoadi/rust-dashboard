@@ -7,6 +7,7 @@ pub mod config;
 pub mod error;
 pub mod orders;
 pub mod overview;
+pub mod products;
 pub mod seed;
 pub mod state;
 pub mod static_files;
@@ -40,6 +41,13 @@ pub fn router(state: AppState) -> Router {
         .route("/orders", get(orders::handlers::list))
         .route("/orders/{id}", get(orders::handlers::get))
         .route("/orders/{id}/status", patch(orders::handlers::update_status))
+        .route("/products", get(products::handlers::list).post(products::handlers::create))
+        .route(
+            "/products/{id}",
+            get(products::handlers::get)
+                .put(products::handlers::update)
+                .delete(products::handlers::delete),
+        )
         .route("/health", get(|| async { "ok" }));
 
     Router::new()

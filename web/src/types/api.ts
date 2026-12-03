@@ -109,3 +109,33 @@ export interface OrderListParams {
   sort?: "number" | "customer" | "status" | "total" | "created_at"
   dir?: "asc" | "desc"
 }
+
+/** `price` is in minor units (cents / sen). */
+export interface Product {
+  id: string
+  name: string
+  sku: string
+  price: number
+  stock: number
+  /** Units sold in the last 30 days, cancelled orders excluded. */
+  sold_30d: number
+  created_at: string
+}
+
+export interface ProductInput {
+  name: string
+  sku: string
+  price: number
+  stock: number
+}
+
+export type StockLevel = "out" | "low" | "in"
+
+export interface ProductListParams {
+  q?: string
+  stock?: StockLevel
+  page?: number
+  per_page?: number
+  sort?: "name" | "sku" | "price" | "stock" | "sold_30d" | "created_at"
+  dir?: "asc" | "desc"
+}

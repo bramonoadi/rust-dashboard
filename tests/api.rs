@@ -517,3 +517,121 @@ async fn editors_can_update_orders_but_viewers_cannot(pool: PgPool) {
     let allowed = app.send(Method::PATCH, &uri, Some(&editor), Some(json!({ "status": "processing" }))).await;
     assert_eq!(allowed.status, StatusCode::OK, "{}", allowed.body);
 }
+
+// ── Products ────────────────────────────────────────────────────────────────
+
+fn product(name: &str, sku: &str, price: i64, stock: i32) -> Value {
+    json!({ "name": name, "sku": sku, "price": price, "stock": stock })
+}
+
+#[sqlx::test]
+async fn products_list_filters_by_stock_and_sorts(pool: PgPool) {
+    let app = TestApp::new(pool, true).await;
+    let cookie = app.login_admin().await;
+
+    let all = app.send(Method::GET, "/api/products", Some(&cookie), None).await;
+    assert_eq!(all.status, StatusCode::OK, "{}", all.body);
+    assert_eq!(all.body["data"]["total"], 12);
+    let names: Vec<&str> = all.body["data"]["items"].as_array().unwrap().iter().map(|p| p["name"].as_str().unwrap()).collect();
+    assert!(names.windows(2).all(|w| w[0] <= w[1]), "names A→Z by default: {names:?}");
+    assert!(all.body["data"]["items"].as_array().unwrap().iter().any(|p| p["sold_30d"].as_i64().unwrap() > 0));
+
+    let out = app.send(Method::GET, "/api/products?stock=out", Some(&cookie), None).await;
+    assert_eq!(out.body["data"]["items"][0]["name"], "Sandal Kulit");
+    assert_eq!(out.body["data"]["total"], 1);
+
+    let low = app.send(Method::GET, "/api/products?stock=low", Some(&cookie), None).await;
+    assert!(low.body["data"]["items"].as_array().unwrap().iter().all(|p| {
+        let s = p["stock"].as_i64().unwrap();
+        s > 0 && s <= 10
+    }));
+
+    let sku = app.send(Method::GET, "/api/products?q=acc-", Some(&cookie), None).await;
+    assert_eq!(sku.body["data"]["total"], 4);
+
+    let by_price = app.send(Method::GET, "/api/products?sort=price", Some(&cookie), None).await;
+    assert_eq!(by_price.body["data"]["items"][0]["name"], "Jam Tangan", "most expensive first");
+
+    let by_sold = app.send(Method::GET, "/api/products?sort=sold_30d", Some(&cookie), None).await;
+    let sold: Vec<i64> = by_sold.body["data"]["items"].as_array().unwrap().iter().map(|p| p["sold_30d"].as_i64().unwrap()).collect();
+    assert!(sold.windows(2).all(|w| w[0] >= w[1]), "{sold:?}");
+}
+
+#[sqlx::test]
+async fn product_create_update_and_delete(pool: PgPool) {
+    let app = TestApp::new(pool, true).await;
+    let cookie = app.login_admin().await;
+
+    let created = app
+        .send(Method::POST, "/api/products", Some(&cookie), Some(product("  Syal Rajut ", "acc-009", 15_000_000, 7)))
+        .await;
+    assert_eq!(created.status, StatusCode::OK, "{}", created.body);
+    assert_eq!(created.body["data"]["name"], "Syal Rajut");
+    assert_eq!(created.body["data"]["sku"], "ACC-009", "SKU is upper-cased");
+    assert_eq!(created.body["data"]["sold_30d"], 0);
+    let id = created.body["data"]["id"].as_str().unwrap().to_owned();
+
+    let updated = app
+        .send(Method::PUT, &format!("/api/products/{id}"), Some(&cookie), Some(product("Syal Rajut", "ACC-009", 17_500_000, 0)))
+        .await;
+    assert_eq!(updated.status, StatusCode::OK, "{}", updated.body);
+    assert_eq!(updated.body["data"]["price"], 17_500_000);
+    assert_eq!(updated.body["data"]["stock"], 0);
+
+    let deleted = app.send(Method::DELETE, &format!("/api/products/{id}"), Some(&cookie), None).await;
+    assert_eq!(deleted.status, StatusCode::OK);
+    let gone = app.send(Method::GET, &format!("/api/products/{id}"), Some(&cookie), None).await;
+    assert_eq!(gone.status, StatusCode::NOT_FOUND);
+}
+
+#[sqlx::test]
+async fn product_validation_and_unique_sku(pool: PgPool) {
+    let app = TestApp::new(pool, true).await;
+    let cookie = app.login_admin().await;
+
+    for input in [
+        product("", "X-1", 100, 1),
+        product("Name", "has space", 100, 1),
+        product("Name", "X-1", -1, 1),
+        product("Name", "X-1", 100, -5),
+    ] {
+        let reply = app.send(Method::POST, "/api/products", Some(&cookie), Some(input.clone())).await;
+        assert_eq!(reply.status, StatusCode::BAD_REQUEST, "{input}");
+    }
+
+    let duplicate = app.send(Method::POST, "/api/products", Some(&cookie), Some(product("Copy", "app-001", 100, 1))).await;
+    assert_eq!(duplicate.status, StatusCode::CONFLICT, "SKU match ignores case");
+}
+
+#[sqlx::test]
+async fn ordered_products_cannot_be_deleted(pool: PgPool) {
+    let app = TestApp::new(pool, true).await;
+    let cookie = app.login_admin().await;
+    let id: uuid::Uuid = sqlx::query_scalar("SELECT product_id FROM order_items LIMIT 1")
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    let reply = app.send(Method::DELETE, &format!("/api/products/{id}"), Some(&cookie), None).await;
+    assert_eq!(reply.status, StatusCode::CONFLICT);
+    assert_envelope(&reply, false);
+}
+
+#[sqlx::test]
+async fn editors_edit_products_but_only_admins_delete(pool: PgPool) {
+    let app = TestApp::new(pool, true).await;
+    let admin = app.login_admin().await;
+    app.create_user(&admin, "editor@test.local", "editor").await;
+    app.create_user(&admin, "viewer@test.local", "viewer").await;
+    let editor = app.login("editor@test.local", "user-password").await;
+    let viewer = app.login("viewer@test.local", "user-password").await;
+
+    let denied = app.send(Method::POST, "/api/products", Some(&viewer), Some(product("V", "V-1", 100, 1))).await;
+    assert_eq!(denied.status, StatusCode::FORBIDDEN);
+
+    let made = app.send(Method::POST, "/api/products", Some(&editor), Some(product("E", "E-1", 100, 1))).await;
+    assert_eq!(made.status, StatusCode::OK, "{}", made.body);
+    let id = made.body["data"]["id"].as_str().unwrap();
+
+    let editor_delete = app.send(Method::DELETE, &format!("/api/products/{id}"), Some(&editor), None).await;
+    assert_eq!(editor_delete.status, StatusCode::FORBIDDEN);
+}

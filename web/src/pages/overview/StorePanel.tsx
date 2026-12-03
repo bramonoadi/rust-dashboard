@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router"
 import { Clock3Icon, LayoutListIcon, PackageIcon, RotateCcwIcon, ShoppingBagIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -90,7 +91,12 @@ export function StorePanel({ data, onRefresh, refreshing }: StorePanelProps) {
         </section>
 
         <section>
-          <h3 className="mb-2 text-xs font-medium text-muted-foreground">Low stock</h3>
+          <div className="mb-2 flex items-center justify-between">
+            <h3 className="text-xs font-medium text-muted-foreground">Low stock</h3>
+            <Link to="/products" search={{ sort: "stock", dir: "asc" }} className="text-xs font-medium text-primary hover:underline">
+              View all
+            </Link>
+          </div>
           {data && data.low_stock.length === 0 && (
             <p className="px-2 py-2 text-sm text-muted-foreground">Every product is well stocked.</p>
           )}

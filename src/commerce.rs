@@ -11,6 +11,7 @@ use crate::{
     auth::session::CurrentUser,
     error::{ApiResult, ok},
     orders::model::OrderRow,
+    products::model::LOW_STOCK_LEVEL,
     state::AppState,
 };
 
@@ -63,9 +64,6 @@ pub struct CommerceOverview {
     pub top_products: Vec<TopProduct>,
     pub recent_orders: Vec<OrderRow>,
 }
-
-/// Products at or below this stock level are listed as low stock.
-const LOW_STOCK_LEVEL: i32 = 10;
 
 pub async fn overview(State(state): State<AppState>, _user: CurrentUser) -> ApiResult<CommerceOverview> {
     let totals = sqlx::query_as::<_, Totals>(

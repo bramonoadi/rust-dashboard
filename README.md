@@ -13,6 +13,9 @@ Sudah termasuk:
 - Halaman **Orders**: daftar pesanan (cari #nomor/pelanggan, filter status, sort, paginasi, CSV),
   dialog detail berisi item, dan tombol ubah status (Pending → Processing → Shipped → Delivered,
   atau Cancelled sebelum dikirim) untuk admin & editor
+- Halaman **Products**: katalog (cari nama/SKU, filter stok habis/menipis/aman, sort termasuk terjual
+  30 hari, CSV), tambah/edit untuk admin & editor, hapus untuk admin (ditolak jika produk pernah dipesan)
+- Sidebar: kartu **Sales target** (pendapatan 30 hari vs `SALES_TARGET_30D`) dan jumlah pesanan pending
 - Halaman **Users**: CRUD lengkap, cari, filter role, sort, paginasi, ekspor CSV, dialog tambah/edit/hapus
 - Halaman **Settings**: profil dan pilihan tema
 - Format API seragam: `{ success, data, message }`
@@ -48,7 +51,7 @@ Saat pertama kali jalan dengan tabel `users` kosong, admin dibuat dari `ADMIN_EM
 Dengan `SEED_DEMO=true`, ditambahkan juga 12 user contoh (password `demo-password`) dan toko contoh
 (12 produk, 20 pelanggan, ±260 pesanan dalam 60 hari) selama tabel `products` masih kosong.
 Uang disimpan sebagai `BIGINT` dalam satuan terkecil (sen); mata uang tampilan diatur di `CURRENCY`
-pada `web/src/config/app.ts`.
+pada `web/src/config/app.ts` (target penjualan di `SALES_TARGET_30D`).
 
 ## Test
 
@@ -85,6 +88,7 @@ src/
   auth/                # login/logout/me, session, hash password
   users/               # model + handler CRUD
   orders/              # daftar, detail, ubah status pesanan
+  products/            # katalog produk (CRUD)
   overview.rs          # ringkasan user (sidebar, kuota seats)
   commerce.rs          # ringkasan toko untuk halaman Home
   seed.rs              # admin pertama + data demo
@@ -106,7 +110,7 @@ web/src/
 
 ## Memulai proyek baru dari template ini
 
-1. Salin folder ini, lalu ganti `name` di `Cargo.toml` dan `APP_NAME` di `web/src/config/app.ts`.
+1. Salin folder ini, lalu ganti `name` di `Cargo.toml` dan `APP_NAME` di `web/src/config/app.ts` (target penjualan di `SALES_TARGET_30D`).
 2. Buat database baru dan sesuaikan `.env`.
 3. Tambah modul baru dengan pola yang sama dengan `users`:
    migrasi di `migrations/`, handler di `src/<modul>/`, route di `main.rs`,
@@ -128,4 +132,7 @@ web/src/
 | GET | `/api/orders?q=&status=&page=&per_page=&sort=&dir=` | daftar pesanan |
 | GET | `/api/orders/{id}` | detail pesanan + item + status berikutnya yang boleh |
 | PATCH | `/api/orders/{id}/status` | `{ status }` ubah status (admin, editor) |
+| GET | `/api/products?q=&stock=out\|low\|in&page=&per_page=&sort=&dir=` | daftar produk + terjual 30 hari |
+| POST | `/api/products` | tambah produk (admin, editor); harga dalam sen |
+| GET/PUT/DELETE | `/api/products/{id}` | detail / ubah (admin, editor) / hapus (admin) |
 | GET | `/api/health` | cek server |
