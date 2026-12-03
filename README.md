@@ -21,6 +21,17 @@ Sudah termasuk:
 - Format API seragam: `{ success, data, message }`
 - Saat production, frontend di-embed ke binary Rust, jadi deploy cukup satu file
 
+## Login demo
+
+| | |
+|---|---|
+| Email | `admin@mail.com` |
+| Password | `12345678` |
+
+Akun ini dibuat otomatis dari `ADMIN_EMAIL` / `ADMIN_PASSWORD` di `.env` saat tabel `users` masih kosong.
+User contoh lain memakai password `demo-password`.
+**Ganti email dan password ini sebelum dipakai di production.**
+
 ## Kebutuhan
 
 - Rust (stable) dan Cargo
