@@ -12,6 +12,7 @@ use crate::{
     error::{ApiResult, ok},
     orders::model::OrderRow,
     products::model::LOW_STOCK_LEVEL,
+    roles::permissions::DASHBOARD_VIEW,
     state::AppState,
 };
 
@@ -65,7 +66,8 @@ pub struct CommerceOverview {
     pub recent_orders: Vec<OrderRow>,
 }
 
-pub async fn overview(State(state): State<AppState>, _user: CurrentUser) -> ApiResult<CommerceOverview> {
+pub async fn overview(State(state): State<AppState>, current: CurrentUser) -> ApiResult<CommerceOverview> {
+    current.require(DASHBOARD_VIEW)?;
     let totals = sqlx::query_as::<_, Totals>(
         "SELECT
             COALESCE(SUM(total) FILTER (WHERE created_at > now() - interval '30 days'

@@ -9,6 +9,7 @@ use super::model::{ListQuery, OrderDetail, OrderItem, OrderRow, OrderStatus, Upd
 use crate::{
     auth::session::CurrentUser,
     error::{ApiResult, AppError, ok},
+    roles::permissions::{ORDERS_UPDATE, ORDERS_VIEW},
     state::AppState,
     users::model::Page,
 };
@@ -42,9 +43,10 @@ fn push_filters(qb: &mut QueryBuilder<Postgres>, query: &ListQuery) {
 
 pub async fn list(
     State(state): State<AppState>,
-    _user: CurrentUser,
+    current: CurrentUser,
     Query(query): Query<ListQuery>,
 ) -> ApiResult<Page<OrderRow>> {
+    current.require(ORDERS_VIEW)?;
     let per_page = query.per_page.unwrap_or(20).clamp(1, MAX_PER_PAGE);
     let page = query.page.unwrap_or(1).max(1);
 
@@ -76,9 +78,10 @@ pub async fn list(
 
 pub async fn get(
     State(state): State<AppState>,
-    _user: CurrentUser,
+    current: CurrentUser,
     Path(id): Path<Uuid>,
 ) -> ApiResult<OrderDetail> {
+    current.require(ORDERS_VIEW)?;
     Ok(ok(detail(&state, id).await?))
 }
 
@@ -88,7 +91,7 @@ pub async fn update_status(
     Path(id): Path<Uuid>,
     Json(input): Json<UpdateStatusInput>,
 ) -> ApiResult<OrderDetail> {
-    current.require_editor()?;
+    current.require(ORDERS_UPDATE)?;
 
     // Lock the row so two people cannot move the same order at once.
     let mut tx = state.pool.begin().await?;

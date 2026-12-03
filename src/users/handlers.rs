@@ -5,10 +5,11 @@ use axum::{
 use sqlx::{Postgres, QueryBuilder};
 use uuid::Uuid;
 
-use super::model::{CreateUserInput, ListQuery, Page, UpdateUserInput, User, UserDto};
+use super::model::{CreateUserInput, ListQuery, Page, RoleChangeInput, UpdateUserInput, User, UserDto};
 use crate::{
     auth::{password::hash_password, session::CurrentUser},
     error::{ApiResult, AppError, ok, ok_message},
+    roles::permissions::{USERS_CREATE, USERS_DELETE, USERS_UPDATE, USERS_VIEW},
     state::AppState,
 };
 
@@ -25,16 +26,17 @@ fn push_filters(qb: &mut QueryBuilder<Postgres>, query: &ListQuery) {
             .push_bind(pattern)
             .push(")");
     }
-    if let Some(role) = query.role {
+    if let Some(role) = query.role.as_deref().filter(|r| !r.is_empty()) {
         qb.push(" AND role = ").push_bind(role);
     }
 }
 
 pub async fn list(
     State(state): State<AppState>,
-    _user: CurrentUser,
+    current: CurrentUser,
     Query(query): Query<ListQuery>,
 ) -> ApiResult<Page<UserDto>> {
+    current.require(USERS_VIEW)?;
     let per_page = query.per_page.unwrap_or(20).clamp(1, MAX_PER_PAGE);
     let page = query.page.unwrap_or(1).max(1);
 
@@ -70,9 +72,10 @@ pub async fn list(
 
 pub async fn get(
     State(state): State<AppState>,
-    _user: CurrentUser,
+    current: CurrentUser,
     Path(id): Path<Uuid>,
 ) -> ApiResult<UserDto> {
+    current.require(USERS_VIEW)?;
     let user = find(&state, id).await?;
     Ok(ok(UserDto::from(user)))
 }
@@ -82,9 +85,10 @@ pub async fn create(
     current: CurrentUser,
     Json(input): Json<CreateUserInput>,
 ) -> ApiResult<UserDto> {
-    current.require_admin()?;
+    current.require(USERS_CREATE)?;
     let (name, email) = validate_identity(&input.name, &input.email)?;
     validate_password(&input.password)?;
+    ensure_role_exists(&state, &input.role).await?;
     ensure_email_free(&state, &email, None).await?;
 
     let user = sqlx::query_as::<_, User>(
@@ -95,7 +99,7 @@ pub async fn create(
     .bind(name)
     .bind(email)
     .bind(hash_password(&input.password)?)
-    .bind(input.role)
+    .bind(&input.role)
     .bind(input.status)
     .fetch_one(&state.pool)
     .await?;
@@ -109,9 +113,13 @@ pub async fn update(
     Path(id): Path<Uuid>,
     Json(input): Json<UpdateUserInput>,
 ) -> ApiResult<UserDto> {
-    current.require_admin()?;
+    current.require(USERS_UPDATE)?;
     let existing = find(&state, id).await?;
     let (name, email) = validate_identity(&input.name, &input.email)?;
+    ensure_role_exists(&state, &input.role).await?;
+    if current.0.id == id && input.role != existing.role {
+        return Err(AppError::BadRequest("You cannot change your own role".into()));
+    }
     ensure_email_free(&state, &email, Some(id)).await?;
 
     let password_hash = match input.password.as_deref().filter(|p| !p.is_empty()) {
@@ -131,7 +139,7 @@ pub async fn update(
     .bind(name)
     .bind(email)
     .bind(password_hash)
-    .bind(input.role)
+    .bind(&input.role)
     .bind(input.status)
     .fetch_one(&state.pool)
     .await?;
@@ -144,7 +152,7 @@ pub async fn delete(
     current: CurrentUser,
     Path(id): Path<Uuid>,
 ) -> ApiResult<()> {
-    current.require_admin()?;
+    current.require(USERS_DELETE)?;
     if current.0.id == id {
         return Err(AppError::BadRequest("You cannot delete your own account".into()));
     }
@@ -156,6 +164,35 @@ pub async fn delete(
         return Err(AppError::NotFound("User not found".into()));
     }
     Ok(ok_message("User deleted"))
+}
+
+/// Moves one user to another role (the Roles page's member list uses this).
+pub async fn change_role(
+    State(state): State<AppState>,
+    current: CurrentUser,
+    Path(id): Path<Uuid>,
+    Json(input): Json<RoleChangeInput>,
+) -> ApiResult<UserDto> {
+    current.require(USERS_UPDATE)?;
+    if current.0.id == id {
+        return Err(AppError::BadRequest("You cannot change your own role".into()));
+    }
+    ensure_role_exists(&state, &input.role).await?;
+    let user = sqlx::query_as::<_, User>("UPDATE users SET role = $2, updated_at = now() WHERE id = $1 RETURNING *")
+        .bind(id)
+        .bind(&input.role)
+        .fetch_optional(&state.pool)
+        .await?
+        .ok_or_else(|| AppError::NotFound("User not found".into()))?;
+    Ok(ok(UserDto::from(user)))
+}
+
+async fn ensure_role_exists(state: &AppState, role: &str) -> Result<(), AppError> {
+    let exists: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM roles WHERE key = $1)")
+        .bind(role)
+        .fetch_one(&state.pool)
+        .await?;
+    if exists { Ok(()) } else { Err(AppError::BadRequest("Unknown role".into())) }
 }
 
 async fn find(state: &AppState, id: Uuid) -> Result<User, AppError> {

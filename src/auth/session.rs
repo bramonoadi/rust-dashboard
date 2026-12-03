@@ -9,8 +9,9 @@ use uuid::Uuid;
 
 use crate::{
     error::AppError,
+    roles::permissions::{self, ADMIN_ROLE},
     state::AppState,
-    users::model::{Role, User},
+    users::model::User,
 };
 
 pub const SESSION_COOKIE: &str = "session";
@@ -66,26 +67,30 @@ fn time_duration(d: Duration) -> time::Duration {
     time::Duration::seconds(d.num_seconds())
 }
 
-/// The signed-in user. Add it as a handler argument to require a session.
-pub struct CurrentUser(pub User);
+/// The signed-in user and the permissions of their role. Add it as a handler
+/// argument to require a session; call `require` for a permission.
+pub struct CurrentUser(pub User, pub Vec<String>);
 
 impl CurrentUser {
-    pub fn require_admin(&self) -> Result<(), AppError> {
-        if self.0.role == Role::Admin {
-            Ok(())
-        } else {
-            Err(AppError::Forbidden)
-        }
+    pub fn can(&self, permission: &str) -> bool {
+        self.0.role == ADMIN_ROLE || self.1.iter().any(|p| p == permission)
     }
 
-    /// Admins and editors may change day-to-day data such as orders; viewers only read.
-    pub fn require_editor(&self) -> Result<(), AppError> {
-        if matches!(self.0.role, Role::Admin | Role::Editor) {
-            Ok(())
-        } else {
-            Err(AppError::Forbidden)
-        }
+    pub fn require(&self, permission: &str) -> Result<(), AppError> {
+        if self.can(permission) { Ok(()) } else { Err(AppError::Forbidden) }
     }
+
+    /// What the client may do, for `/auth/me` (admin gets the full catalogue).
+    pub fn permissions(&self) -> Vec<String> {
+        if self.0.role == ADMIN_ROLE { permissions::all() } else { self.1.clone() }
+    }
+}
+
+#[derive(sqlx::FromRow)]
+struct SessionRow {
+    #[sqlx(flatten)]
+    user: User,
+    permissions: Vec<String>,
 }
 
 impl FromRequestParts<AppState> for CurrentUser {
@@ -98,9 +103,10 @@ impl FromRequestParts<AppState> for CurrentUser {
             .map(|c| c.value().to_owned())
             .ok_or(AppError::Unauthorized)?;
 
-        let user = sqlx::query_as::<_, User>(
-            "SELECT u.* FROM sessions s
+        let row = sqlx::query_as::<_, SessionRow>(
+            "SELECT u.*, r.permissions FROM sessions s
              JOIN users u ON u.id = s.user_id
+             JOIN roles r ON r.key = u.role
              WHERE s.token_hash = $1 AND s.expires_at > now() AND u.status <> 'suspended'",
         )
         .bind(hash_token(&token))
@@ -108,6 +114,6 @@ impl FromRequestParts<AppState> for CurrentUser {
         .await?
         .ok_or(AppError::Unauthorized)?;
 
-        Ok(CurrentUser(user))
+        Ok(CurrentUser(row.user, row.permissions))
     }
 }

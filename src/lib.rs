@@ -8,6 +8,7 @@ pub mod error;
 pub mod orders;
 pub mod overview;
 pub mod products;
+pub mod roles;
 pub mod seed;
 pub mod state;
 pub mod static_files;
@@ -37,6 +38,15 @@ pub fn router(state: AppState) -> Router {
             get(users::handlers::get)
                 .put(users::handlers::update)
                 .delete(users::handlers::delete),
+        )
+        .route("/users/{id}/role", patch(users::handlers::change_role))
+        .route("/permissions", get(roles::handlers::catalogue))
+        .route("/roles", get(roles::handlers::list).post(roles::handlers::create))
+        .route(
+            "/roles/{id}",
+            get(roles::handlers::get)
+                .put(roles::handlers::update)
+                .delete(roles::handlers::delete),
         )
         .route("/orders", get(orders::handlers::list))
         .route("/orders/{id}", get(orders::handlers::get))

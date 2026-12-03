@@ -9,6 +9,7 @@ use super::model::{LOW_STOCK_LEVEL, ListQuery, ProductInput, ProductRow, StockLe
 use crate::{
     auth::session::CurrentUser,
     error::{ApiResult, AppError, ok, ok_message},
+    roles::permissions::{PRODUCTS_CREATE, PRODUCTS_DELETE, PRODUCTS_UPDATE, PRODUCTS_VIEW},
     state::AppState,
     users::model::Page,
 };
@@ -51,9 +52,10 @@ fn push_filters(qb: &mut QueryBuilder<Postgres>, query: &ListQuery) {
 
 pub async fn list(
     State(state): State<AppState>,
-    _user: CurrentUser,
+    current: CurrentUser,
     Query(query): Query<ListQuery>,
 ) -> ApiResult<Page<ProductRow>> {
+    current.require(PRODUCTS_VIEW)?;
     let per_page = query.per_page.unwrap_or(20).clamp(1, MAX_PER_PAGE);
     let page = query.page.unwrap_or(1).max(1);
 
@@ -92,9 +94,10 @@ pub async fn list(
 
 pub async fn get(
     State(state): State<AppState>,
-    _user: CurrentUser,
+    current: CurrentUser,
     Path(id): Path<Uuid>,
 ) -> ApiResult<ProductRow> {
+    current.require(PRODUCTS_VIEW)?;
     Ok(ok(find(&state, id).await?))
 }
 
@@ -103,7 +106,7 @@ pub async fn create(
     current: CurrentUser,
     Json(input): Json<ProductInput>,
 ) -> ApiResult<ProductRow> {
-    current.require_editor()?;
+    current.require(PRODUCTS_CREATE)?;
     let input = validate(input)?;
     ensure_sku_free(&state, &input.sku, None).await?;
 
@@ -125,7 +128,7 @@ pub async fn update(
     Path(id): Path<Uuid>,
     Json(input): Json<ProductInput>,
 ) -> ApiResult<ProductRow> {
-    current.require_editor()?;
+    current.require(PRODUCTS_UPDATE)?;
     let input = validate(input)?;
     ensure_sku_free(&state, &input.sku, Some(id)).await?;
 
@@ -149,7 +152,7 @@ pub async fn delete(
     current: CurrentUser,
     Path(id): Path<Uuid>,
 ) -> ApiResult<()> {
-    current.require_admin()?;
+    current.require(PRODUCTS_DELETE)?;
     let ordered: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM order_items WHERE product_id = $1)")
         .bind(id)
         .fetch_one(&state.pool)

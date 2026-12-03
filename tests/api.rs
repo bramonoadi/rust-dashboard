@@ -635,3 +635,154 @@ async fn editors_edit_products_but_only_admins_delete(pool: PgPool) {
     let editor_delete = app.send(Method::DELETE, &format!("/api/products/{id}"), Some(&editor), None).await;
     assert_eq!(editor_delete.status, StatusCode::FORBIDDEN);
 }
+
+// ---------- roles & permissions
+
+fn role(name: &str, permissions: &[&str]) -> Value {
+    json!({ "name": name, "description": "Test role", "color": "violet", "permissions": permissions })
+}
+
+#[sqlx::test]
+async fn me_lists_the_permissions_of_the_role(pool: PgPool) {
+    let app = TestApp::new(pool, false).await;
+    let admin = app.login_admin().await;
+    let me = app.send(Method::GET, "/api/auth/me", Some(&admin), None).await;
+    assert!(me.body["data"]["permissions"].as_array().unwrap().iter().any(|p| p == "roles.manage"));
+
+    app.create_user(&admin, "viewer@test.local", "viewer").await;
+    let viewer = app.login("viewer@test.local", "user-password").await;
+    let me = app.send(Method::GET, "/api/auth/me", Some(&viewer), None).await;
+    let perms = me.body["data"]["permissions"].as_array().unwrap();
+    assert!(perms.iter().any(|p| p == "orders.view"));
+    assert!(!perms.iter().any(|p| p == "orders.update"));
+}
+
+#[sqlx::test]
+async fn roles_list_has_builtins_with_user_counts_and_the_catalogue(pool: PgPool) {
+    let app = TestApp::new(pool, true).await;
+    let admin = app.login_admin().await;
+    let roles = app.send(Method::GET, "/api/roles", Some(&admin), None).await;
+    assert_envelope(&roles, true);
+    let items = roles.body["data"].as_array().unwrap();
+    let keys: Vec<&str> = items.iter().map(|r| r["key"].as_str().unwrap()).collect();
+    assert_eq!(&keys[..3], ["admin", "editor", "viewer"]);
+    assert!(items[0]["user_count"].as_i64().unwrap() >= 1);
+    assert_eq!(items[0]["is_system"], true);
+
+    let catalogue = app.send(Method::GET, "/api/permissions", Some(&admin), None).await;
+    let modules: Vec<&str> =
+        catalogue.body["data"].as_array().unwrap().iter().map(|g| g["module"].as_str().unwrap()).collect();
+    assert_eq!(modules, ["dashboard", "orders", "products", "users", "roles"]);
+}
+
+#[sqlx::test]
+async fn custom_role_grants_exactly_its_permissions(pool: PgPool) {
+    let app = TestApp::new(pool, true).await;
+    let admin = app.login_admin().await;
+    let created = app
+        .send(Method::POST, "/api/roles", Some(&admin), Some(role("Support Lead", &["orders.view", "orders.update"])))
+        .await;
+    assert_eq!(created.status, StatusCode::OK, "{}", created.body);
+    assert_eq!(created.body["data"]["key"], "support-lead");
+
+    app.create_user(&admin, "support@test.local", "support-lead").await;
+    let support = app.login("support@test.local", "user-password").await;
+    assert_eq!(app.send(Method::GET, "/api/orders", Some(&support), None).await.status, StatusCode::OK);
+    assert_eq!(app.send(Method::GET, "/api/products", Some(&support), None).await.status, StatusCode::FORBIDDEN);
+    assert_eq!(app.send(Method::GET, "/api/commerce/overview", Some(&support), None).await.status, StatusCode::FORBIDDEN);
+
+    // Granting products.view takes effect on the next request.
+    let id = created.body["data"]["id"].as_str().unwrap();
+    let updated = app
+        .send(
+            Method::PUT,
+            &format!("/api/roles/{id}"),
+            Some(&admin),
+            Some(role("Support Lead", &["orders.view", "orders.update", "products.view"])),
+        )
+        .await;
+    assert_eq!(updated.status, StatusCode::OK);
+    assert_eq!(app.send(Method::GET, "/api/products", Some(&support), None).await.status, StatusCode::OK);
+}
+
+#[sqlx::test]
+async fn role_validation_and_unique_names(pool: PgPool) {
+    let app = TestApp::new(pool, false).await;
+    let admin = app.login_admin().await;
+    let bad_perm = app.send(Method::POST, "/api/roles", Some(&admin), Some(role("X", &["orders.fly"]))).await;
+    assert_eq!(bad_perm.status, StatusCode::BAD_REQUEST);
+    let bad_color = json!({ "name": "X", "color": "pink", "permissions": [] });
+    assert_eq!(app.send(Method::POST, "/api/roles", Some(&admin), Some(bad_color)).await.status, StatusCode::BAD_REQUEST);
+    let taken = app.send(Method::POST, "/api/roles", Some(&admin), Some(role("editor", &[]))).await;
+    assert_eq!(taken.status, StatusCode::CONFLICT);
+}
+
+#[sqlx::test]
+async fn admin_role_keeps_every_permission_and_builtins_cannot_be_deleted(pool: PgPool) {
+    let app = TestApp::new(pool, false).await;
+    let admin = app.login_admin().await;
+    let roles = app.send(Method::GET, "/api/roles", Some(&admin), None).await;
+    let admin_id = roles.body["data"][0]["id"].as_str().unwrap().to_owned();
+
+    let updated = app
+        .send(Method::PUT, &format!("/api/roles/{admin_id}"), Some(&admin), Some(role("Admin", &["orders.view"])))
+        .await;
+    assert_eq!(updated.body["data"]["permissions"].as_array().unwrap().len(), 13);
+
+    let deleted = app.send(Method::DELETE, &format!("/api/roles/{admin_id}"), Some(&admin), None).await;
+    assert_eq!(deleted.status, StatusCode::BAD_REQUEST);
+}
+
+#[sqlx::test]
+async fn deleting_a_role_in_use_needs_a_role_to_move_users_to(pool: PgPool) {
+    let app = TestApp::new(pool.clone(), false).await;
+    let admin = app.login_admin().await;
+    let created = app.send(Method::POST, "/api/roles", Some(&admin), Some(role("Temp", &["orders.view"]))).await;
+    let id = created.body["data"]["id"].as_str().unwrap().to_owned();
+    app.create_user(&admin, "temp@test.local", "temp").await;
+
+    let refused = app.send(Method::DELETE, &format!("/api/roles/{id}"), Some(&admin), None).await;
+    assert_eq!(refused.status, StatusCode::CONFLICT);
+
+    let moved = app.send(Method::DELETE, &format!("/api/roles/{id}?reassign_to=viewer"), Some(&admin), None).await;
+    assert_eq!(moved.status, StatusCode::OK, "{}", moved.body);
+    let role_now: String = sqlx::query_scalar("SELECT role FROM users WHERE email = 'temp@test.local'")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(role_now, "viewer");
+}
+
+#[sqlx::test]
+async fn role_changes_need_permission_and_not_on_yourself(pool: PgPool) {
+    let app = TestApp::new(pool, false).await;
+    let admin = app.login_admin().await;
+    let viewer_id = app.create_user(&admin, "v@test.local", "viewer").await.body["data"]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    app.create_user(&admin, "e@test.local", "editor").await;
+
+    let changed = app
+        .send(Method::PATCH, &format!("/api/users/{viewer_id}/role"), Some(&admin), Some(json!({ "role": "editor" })))
+        .await;
+    assert_eq!(changed.body["data"]["role"], "editor");
+    let unknown = app
+        .send(Method::PATCH, &format!("/api/users/{viewer_id}/role"), Some(&admin), Some(json!({ "role": "ghost" })))
+        .await;
+    assert_eq!(unknown.status, StatusCode::BAD_REQUEST);
+
+    let editor = app.login("e@test.local", "user-password").await;
+    let forbidden = app
+        .send(Method::PATCH, &format!("/api/users/{viewer_id}/role"), Some(&editor), Some(json!({ "role": "admin" })))
+        .await;
+    assert_eq!(forbidden.status, StatusCode::FORBIDDEN);
+    assert_eq!(app.send(Method::POST, "/api/roles", Some(&editor), Some(role("Nope", &[]))).await.status, StatusCode::FORBIDDEN);
+
+    let me = app.send(Method::GET, "/api/auth/me", Some(&admin), None).await;
+    let admin_id = me.body["data"]["id"].as_str().unwrap();
+    let self_change = app
+        .send(Method::PATCH, &format!("/api/users/{admin_id}/role"), Some(&admin), Some(json!({ "role": "viewer" })))
+        .await;
+    assert_eq!(self_change.status, StatusCode::BAD_REQUEST);
+}
