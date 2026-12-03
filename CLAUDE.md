@@ -1,0 +1,38 @@
+# CLAUDE.md — Rust Dashboard template
+
+## Overview
+Master template for dashboard projects: Rust (Axum 0.8 + SQLx 0.9) API with PostgreSQL, and a
+React SPA (Vite, TypeScript, Tailwind v4, shadcn/ui on Base UI) that is embedded into the binary
+for production. Layout follows a dark app-shell design: sidebar, top bar, split panels, and a
+spreadsheet-style data card.
+
+## Commands
+```bash
+cargo run                      # API on :3000, runs migrations + seed on start
+cd web && bun run dev          # Vite on :5173, proxies /api to :3000
+cd web && bun run build        # type-check + build to web/dist
+cd web && bun run lint         # oxlint
+cargo build --release          # binary with web/dist embedded
+```
+Use **bun** for the frontend (pnpm is broken on this machine). No Docker; Postgres runs from Homebrew.
+
+## Backend rules
+- Every response is `{ success, data, message }` via `error::ok`, `ok_message`, and `AppError`.
+- Errors: return `AppError`; database/internal details are logged, never sent to the client.
+- Queries use runtime `sqlx::query_as` with `FromRow` (no compile-time macros, so no DB needed to build).
+- New table → new file in `migrations/` (`000N_name.sql`). Never edit an applied migration.
+- Protected handlers take `CurrentUser`; admin-only ones call `current.require_admin()?`.
+- Sort columns are matched against a fixed list; never interpolate user input into SQL.
+
+## Frontend rules
+- Colours, radius: only theme tokens from `web/src/index.css` (`bg-card`, `text-muted-foreground`,
+  `bg-primary`, `bg-sidebar`, `text-success`…). No hex values in components.
+- Data fetching: TanStack Query via `web/src/services/*`; never fetch in `useEffect`.
+- A page = `<Page title icon actions>` + content; lists use `DataSheet` (+ `PanelTabs`).
+- Forms: react-hook-form + zod; field errors under the field, server errors as `toast.error`.
+- Base UI triggers use `render={<Button …/>}` (not `asChild`).
+- List filters live in the URL (`validateSearch` with zod).
+- Imports: external, `@/…`, relative, then types. Named exports everywhere.
+
+## Do not
+- Commit `.env`. Add packages without asking. Create new top-level folders without asking.

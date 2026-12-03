@@ -1,0 +1,102 @@
+# Rust Dashboard — master template
+
+Template awal untuk proyek dashboard berikutnya: **Rust (Axum + SQLx) + PostgreSQL** di backend,
+**React + Vite + TypeScript + Tailwind CSS v4 + shadcn/ui** di frontend. Layout mengikuti desain
+app shell gelap: sidebar, top bar dengan pencarian ⌘K, panel terpisah, dan kartu tabel ala spreadsheet.
+
+Sudah termasuk:
+
+- Login/logout (password argon2, session cookie HttpOnly, token disimpan sebagai hash SHA-256)
+- Layout dashboard: sidebar (bisa disembunyikan, jadi drawer di mobile), top bar, mode gelap/terang/sistem
+- Halaman **Home**: kartu statistik, grafik pendaftaran 30 hari, panel aktivitas, tabel terbaru
+- Halaman **Users**: CRUD lengkap, cari, filter role, sort, paginasi, ekspor CSV, dialog tambah/edit/hapus
+- Halaman **Settings**: profil dan pilihan tema
+- Format API seragam: `{ success, data, message }`
+- Saat production, frontend di-embed ke binary Rust, jadi deploy cukup satu file
+
+## Kebutuhan
+
+- Rust (stable) dan Cargo
+- PostgreSQL 14 ke atas
+- Bun (atau Node + npm/pnpm)
+
+## Menjalankan untuk development
+
+```bash
+createdb rust_dashboard
+cp .env.example .env        # sesuaikan DATABASE_URL, ADMIN_EMAIL, ADMIN_PASSWORD
+cd web && bun install && cd ..
+```
+
+Terminal 1, backend di http://127.0.0.1:3000 (migrasi jalan otomatis saat start):
+
+```bash
+cargo run
+```
+
+Terminal 2, frontend dengan hot reload di http://localhost:5173 (request `/api` diteruskan ke :3000):
+
+```bash
+cd web && bun run dev
+```
+
+Saat pertama kali jalan dengan tabel `users` kosong, admin dibuat dari `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
+Dengan `SEED_DEMO=true`, ditambahkan juga 12 user contoh (password `demo-password`).
+
+## Build production
+
+```bash
+cd web && bun run build && cd ..
+cargo build --release
+./target/release/rust-dashboard      # membaca .env / environment variable
+```
+
+Binary sudah berisi frontend. Di belakang HTTPS, set `COOKIE_SECURE=true`.
+
+## Struktur
+
+```
+migrations/            # migrasi SQL (sqlx), jalan otomatis saat start
+src/
+  main.rs              # router, startup, pembersihan session
+  config.rs            # baca environment
+  error.rs             # AppError + format { success, data, message }
+  auth/                # login/logout/me, session, hash password
+  users/               # model + handler CRUD
+  overview.rs          # data halaman Home
+  seed.rs              # admin pertama + data demo
+  static_files.rs      # sajikan web/dist (SPA fallback)
+web/src/
+  config/app.ts        # nama aplikasi, menu sidebar, saved views  ← ubah ini dulu
+  index.css            # token tema (warna, radius) gelap & terang
+  lib/api.ts           # fetch wrapper
+  services/            # query & mutation TanStack Query per domain
+  components/layout/   # AppShell, Sidebar, Page (top bar), UsageCard
+  components/sheet/    # DataSheet (tabel ala spreadsheet), PanelTabs
+  components/common/   # NameAvatar, Pill, kolom tabel user
+  components/ui/       # komponen shadcn/ui
+  pages/               # halaman (Login, Overview, Users, Settings)
+  router.tsx           # route + proteksi login
+```
+
+## Memulai proyek baru dari template ini
+
+1. Salin folder ini, lalu ganti `name` di `Cargo.toml` dan `APP_NAME` di `web/src/config/app.ts`.
+2. Buat database baru dan sesuaikan `.env`.
+3. Tambah modul baru dengan pola yang sama dengan `users`:
+   migrasi di `migrations/`, handler di `src/<modul>/`, route di `main.rs`,
+   service di `web/src/services/`, halaman di `web/src/pages/` memakai `Page` + `DataSheet`,
+   dan link di `PRIMARY_NAV`.
+
+## API
+
+| Method | Path | Keterangan |
+|---|---|---|
+| POST | `/api/auth/login` | `{ email, password }` → set cookie session |
+| POST | `/api/auth/logout` | hapus session |
+| GET | `/api/auth/me` | user yang sedang login |
+| GET | `/api/overview` | statistik halaman Home |
+| GET | `/api/users?q=&role=&page=&per_page=&sort=&dir=` | daftar user |
+| POST | `/api/users` | tambah user (admin) |
+| GET/PUT/DELETE | `/api/users/{id}` | detail / ubah / hapus (admin) |
+| GET | `/api/health` | cek server |
