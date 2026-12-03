@@ -52,3 +52,34 @@ export interface Overview {
   roles: { role: Role; count: number }[]
   recent_users: User[]
 }
+
+export type OrderStatus = "pending" | "processing" | "shipped" | "delivered" | "cancelled"
+
+/** Amounts are in minor units (cents / sen); format them with `formatMoney`. */
+export interface CommerceOverview {
+  totals: {
+    revenue_30d: number
+    revenue_prev_30d: number
+    orders_30d: number
+    orders_prev_30d: number
+    avg_order_value_30d: number
+    customers_total: number
+    new_customers_30d: number
+  }
+  daily: { day: string; revenue: number; orders: number }[]
+  statuses: { status: OrderStatus; count: number }[]
+  low_stock: { id: string; name: string; sku: string; stock: number }[]
+  top_products: { id: string; name: string; quantity: number; revenue: number }[]
+  recent_orders: RecentOrder[]
+}
+
+export interface RecentOrder {
+  id: string
+  number: number
+  customer_name: string
+  customer_email: string
+  status: OrderStatus
+  items: number
+  total: number
+  created_at: string
+}

@@ -1,6 +1,7 @@
 const dateFormatter = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" })
 const shortDateFormatter = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" })
 const numberFormatter = new Intl.NumberFormat()
+const percentFormatter = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" })
 
 export function formatDate(iso: string): string {
   return dateFormatter.format(new Date(iso))
@@ -12,6 +13,30 @@ export function formatShortDate(iso: string): string {
 
 export function formatNumber(value: number): string {
   return numberFormatter.format(value)
+}
+
+/** Money from minor units (cents / sen), whole units only, e.g. "Rp 1.250.000". */
+export function formatMoney(minor: number, currency: string): string {
+  return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(minor / 100)
+}
+
+/** Short money for chart axes, e.g. "Rp 12M". */
+export function formatMoneyCompact(minor: number, currency: string): string {
+  return new Intl.NumberFormat(undefined, {
+    style: "currency",
+    currency,
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(minor / 100)
+}
+
+/** Change from `previous` to `current` as a ratio (0.12 = +12%), or null when there is nothing to compare. */
+export function changeRatio(current: number, previous: number): number | null {
+  return previous > 0 ? (current - previous) / previous : null
+}
+
+export function formatPercentChange(ratio: number): string {
+  return percentFormatter.format(ratio)
 }
 
 export function initials(name: string): string {

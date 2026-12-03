@@ -1,42 +1,82 @@
 import { useQuery } from "@tanstack/react-query"
-import { useNavigate } from "@tanstack/react-router"
-import { ActivityIcon, HomeIcon, LayoutGridIcon, TrendingUpIcon, UserCheckIcon, UserPlusIcon, UsersIcon } from "lucide-react"
+import {
+  HomeIcon,
+  LayoutGridIcon,
+  ReceiptIcon,
+  ShoppingCartIcon,
+  TrendingUpIcon,
+  UsersIcon,
+  WalletIcon,
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Page } from "@/components/layout/Page"
 import { DataSheet } from "@/components/sheet/DataSheet"
 import { PanelTabs } from "@/components/sheet/PanelTabs"
-import { USER_COLUMNS } from "@/components/common/user-columns"
+import { ORDER_COLUMNS } from "@/components/common/order-columns"
+import { CURRENCY } from "@/config/app"
 import { errorMessage } from "@/lib/api"
-import { formatNumber } from "@/lib/format"
-import { overviewQuery } from "@/services/overview"
-import { SetupPanel } from "./SetupPanel"
-import { SignupsChart } from "./SignupsChart"
+import { changeRatio, formatMoney, formatNumber, formatPercentChange } from "@/lib/format"
+import { cn } from "@/lib/utils"
+import { commerceOverviewQuery } from "@/services/commerce"
+import { RevenueChart } from "./RevenueChart"
+import { StorePanel } from "./StorePanel"
 
 import type { LucideIcon } from "lucide-react"
 
-export function OverviewPage() {
-  const navigate = useNavigate()
-  const { data, isPending, isError, error, refetch, isFetching } = useQuery(overviewQuery)
+interface Stat {
+  label: string
+  value: string | undefined
+  icon: LucideIcon
+  hint: string
+  /** Change against the previous 30 days, as a ratio. */
+  change?: number | null
+}
 
-  const stats: { label: string; value: number | undefined; icon: LucideIcon; hint: string }[] = [
-    { label: "Total users", value: data?.totals.total_users, icon: UsersIcon, hint: "All accounts" },
-    { label: "Active users", value: data?.totals.active_users, icon: UserCheckIcon, hint: "Status active" },
-    { label: "New this month", value: data?.totals.new_users_30d, icon: UserPlusIcon, hint: "Last 30 days" },
-    { label: "Active sessions", value: data?.totals.active_sessions, icon: ActivityIcon, hint: "Signed in now" },
+export function OverviewPage() {
+  const { data, isPending, isError, error, refetch, isFetching } = useQuery(commerceOverviewQuery)
+  const t = data?.totals
+
+  const stats: Stat[] = [
+    {
+      label: "Revenue",
+      value: t && formatMoney(t.revenue_30d, CURRENCY),
+      icon: WalletIcon,
+      hint: "vs. previous 30 days",
+      change: t && changeRatio(t.revenue_30d, t.revenue_prev_30d),
+    },
+    {
+      label: "Orders",
+      value: t && formatNumber(t.orders_30d),
+      icon: ShoppingCartIcon,
+      hint: "vs. previous 30 days",
+      change: t && changeRatio(t.orders_30d, t.orders_prev_30d),
+    },
+    {
+      label: "Avg. order value",
+      value: t && formatMoney(t.avg_order_value_30d, CURRENCY),
+      icon: ReceiptIcon,
+      hint: "Excludes cancelled orders",
+    },
+    {
+      label: "Customers",
+      value: t && formatNumber(t.customers_total),
+      icon: UsersIcon,
+      hint: t ? `${formatNumber(t.new_customers_30d)} new in the last 30 days` : "New in the last 30 days",
+    },
   ]
 
   return (
     <Page title="Home" icon={HomeIcon}>
-      <SetupPanel data={data} onRefresh={() => void refetch()} refreshing={isFetching} />
+      <StorePanel data={data} onRefresh={() => void refetch()} refreshing={isFetching} />
 
       <div className="flex min-w-0 flex-1 flex-col px-3 pb-3 sm:px-4 sm:pb-4">
         <PanelTabs tabs={[{ id: "overview", label: "Overview", icon: LayoutGridIcon }]} activeId="overview" />
 
         {isError ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-xl border bg-card p-8 text-center">
-            <p className="text-sm text-muted-foreground">Could not load the overview: {errorMessage(error)}</p>
+            <p className="text-sm text-muted-foreground">Could not load the store overview: {errorMessage(error)}</p>
             <Button variant="outline" onClick={() => void refetch()}>
               Try again
             </Button>
@@ -51,11 +91,23 @@ export function OverviewPage() {
                     {stat.label}
                   </div>
                   {stat.value === undefined ? (
-                    <Skeleton className="mt-3 h-7 w-16" />
+                    <Skeleton className="mt-3 h-7 w-24" />
                   ) : (
-                    <p className="mt-2 text-2xl font-semibold tabular-nums">{formatNumber(stat.value)}</p>
+                    <p className="mt-2 truncate text-2xl font-semibold tabular-nums">{stat.value}</p>
                   )}
-                  <p className="mt-1 text-xs text-muted-foreground">{stat.hint}</p>
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                    {stat.change != null && (
+                      <span
+                        className={cn(
+                          "rounded px-1 font-medium tabular-nums",
+                          stat.change >= 0 ? "bg-success/15 text-success" : "bg-destructive/15 text-destructive",
+                        )}
+                      >
+                        {formatPercentChange(stat.change)}
+                      </span>
+                    )}
+                    {stat.hint}
+                  </p>
                 </section>
               ))}
             </div>
@@ -63,28 +115,23 @@ export function OverviewPage() {
             <section className="rounded-xl border bg-card p-4">
               <div className="flex items-center gap-2">
                 <TrendingUpIcon className="size-4 text-muted-foreground" />
-                <h2 className="font-semibold">Sign-ups</h2>
+                <h2 className="font-semibold">Revenue</h2>
                 <span className="text-sm text-muted-foreground">Last 30 days</span>
               </div>
               <div className="mt-4 h-60">
-                {data ? <SignupsChart data={data.signups} /> : <Skeleton className="h-full w-full" />}
+                {data ? <RevenueChart data={data.daily} /> : <Skeleton className="h-full w-full" />}
               </div>
             </section>
 
             <DataSheet
-              icon={UsersIcon}
-              title="Recently joined"
+              icon={ShoppingCartIcon}
+              title="Recent orders"
               status={isPending ? "Loading…" : undefined}
-              actions={
-                <Button variant="ghost" onClick={() => void navigate({ to: "/users" })}>
-                  View all
-                </Button>
-              }
-              columns={USER_COLUMNS}
-              rows={data?.recent_users ?? []}
-              getRowId={(u) => u.id}
+              columns={ORDER_COLUMNS}
+              rows={data?.recent_orders ?? []}
+              getRowId={(o) => o.id}
               loading={isPending}
-              emptyText="No users yet"
+              emptyText="No orders yet"
             />
           </div>
         )}

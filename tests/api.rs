@@ -20,6 +20,7 @@ const ADMIN_PASSWORD: &str = "admin-password";
 
 struct TestApp {
     app: Router,
+    pool: PgPool,
 }
 
 struct Reply {
@@ -45,9 +46,9 @@ impl TestApp {
             admin_name: "Test Admin".into(),
             seed_demo: demo,
         };
-        let state = AppState { pool, config: Arc::new(config) };
+        let state = AppState { pool: pool.clone(), config: Arc::new(config) };
         seed::run(&state).await.expect("seed");
-        Self { app: router(state) }
+        Self { app: router(state), pool }
     }
 
     async fn send(&self, method: Method, uri: &str, cookie: Option<&str>, body: Option<Value>) -> Reply {
@@ -333,4 +334,78 @@ async fn unknown_api_path_is_json_404_not_the_spa(pool: PgPool) {
     let app = TestApp::new(pool, false).await;
     let reply = app.send(Method::GET, "/api/does-not-exist", None, None).await;
     assert_eq!(reply.status, StatusCode::NOT_FOUND);
+}
+
+// ── Commerce ────────────────────────────────────────────────────────────────
+
+#[sqlx::test]
+async fn commerce_overview_needs_a_session(pool: PgPool) {
+    let app = TestApp::new(pool, true).await;
+    let reply = app.send(Method::GET, "/api/commerce/overview", None, None).await;
+    assert_eq!(reply.status, StatusCode::UNAUTHORIZED);
+}
+
+#[sqlx::test]
+async fn commerce_overview_summarises_the_demo_shop(pool: PgPool) {
+    let app = TestApp::new(pool, true).await;
+    let cookie = app.login_admin().await;
+    let reply = app.send(Method::GET, "/api/commerce/overview", Some(&cookie), None).await;
+    assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
+    let data = &reply.body["data"];
+
+    let totals = &data["totals"];
+    assert!(totals["revenue_30d"].as_i64().unwrap() > 0);
+    assert!(totals["orders_30d"].as_i64().unwrap() > 0);
+    assert!(totals["avg_order_value_30d"].as_i64().unwrap() > 0);
+    assert_eq!(totals["customers_total"], 20);
+
+    assert_eq!(data["daily"].as_array().unwrap().len(), 30);
+
+    let status_sum: i64 = data["statuses"].as_array().unwrap().iter().map(|s| s["count"].as_i64().unwrap()).sum();
+    assert_eq!(status_sum, totals["orders_30d"].as_i64().unwrap());
+
+    let low = data["low_stock"].as_array().unwrap();
+    assert!(!low.is_empty() && low.len() <= 5);
+    assert_eq!(low[0]["stock"], 0, "out-of-stock products come first");
+    assert!(low.iter().all(|p| p["stock"].as_i64().unwrap() <= 10));
+
+    let recent = data["recent_orders"].as_array().unwrap();
+    assert_eq!(recent.len(), 8);
+    let numbers: Vec<i64> = recent.iter().map(|o| o["number"].as_i64().unwrap()).collect();
+    assert!(numbers.windows(2).all(|w| w[0] > w[1]), "newest order (highest number) first: {numbers:?}");
+
+    assert!(data["top_products"].as_array().unwrap().len() <= 5);
+}
+
+#[sqlx::test]
+async fn cancelled_orders_do_not_count_as_revenue(pool: PgPool) {
+    let app = TestApp::new(pool, true).await;
+    let cookie = app.login_admin().await;
+    let before = app.send(Method::GET, "/api/commerce/overview", Some(&cookie), None).await;
+
+    sqlx::query(
+        "INSERT INTO orders (id, customer_id, status, total)
+         SELECT gen_random_uuid(), id, 'cancelled', 999999999 FROM customers LIMIT 1",
+    )
+    .execute(&app.pool)
+    .await
+    .unwrap();
+
+    let after = app.send(Method::GET, "/api/commerce/overview", Some(&cookie), None).await;
+    assert_eq!(after.body["data"]["totals"]["revenue_30d"], before.body["data"]["totals"]["revenue_30d"]);
+    assert_eq!(
+        after.body["data"]["totals"]["orders_30d"].as_i64().unwrap(),
+        before.body["data"]["totals"]["orders_30d"].as_i64().unwrap() + 1,
+        "cancelled orders still count as orders"
+    );
+}
+
+#[sqlx::test]
+async fn shop_is_empty_without_demo_seed(pool: PgPool) {
+    let app = TestApp::new(pool, false).await;
+    let cookie = app.login_admin().await;
+    let reply = app.send(Method::GET, "/api/commerce/overview", Some(&cookie), None).await;
+    assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
+    assert_eq!(reply.body["data"]["totals"]["revenue_30d"], 0);
+    assert_eq!(reply.body["data"]["daily"].as_array().unwrap().len(), 30);
 }

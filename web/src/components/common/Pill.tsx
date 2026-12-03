@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 interface PillProps {
   children: ReactNode
   /** A coloured dot before the label, e.g. for a status. */
-  dot?: "success" | "warning" | "destructive" | "muted"
+  dot?: "success" | "warning" | "destructive" | "primary" | "muted"
   className?: string
 }
 
@@ -13,6 +13,7 @@ const DOT = {
   success: "bg-success",
   warning: "bg-warning",
   destructive: "bg-destructive",
+  primary: "bg-primary",
   muted: "bg-muted-foreground",
 } as const
 

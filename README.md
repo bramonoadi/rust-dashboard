@@ -8,7 +8,8 @@ Sudah termasuk:
 
 - Login/logout (password argon2, session cookie HttpOnly, token disimpan sebagai hash SHA-256)
 - Layout dashboard: sidebar (bisa disembunyikan, jadi drawer di mobile), top bar, mode gelap/terang/sistem
-- Halaman **Home**: kartu statistik, grafik pendaftaran 30 hari, panel aktivitas, tabel terbaru
+- Halaman **Home** (contoh e-commerce): pendapatan, pesanan, rata-rata nilai pesanan, pelanggan,
+  grafik pendapatan 30 hari, alur status pesanan, stok menipis, produk terlaris, tabel pesanan terbaru
 - Halaman **Users**: CRUD lengkap, cari, filter role, sort, paginasi, ekspor CSV, dialog tambah/edit/hapus
 - Halaman **Settings**: profil dan pilihan tema
 - Format API seragam: `{ success, data, message }`
@@ -41,7 +42,10 @@ cd web && bun run dev
 ```
 
 Saat pertama kali jalan dengan tabel `users` kosong, admin dibuat dari `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
-Dengan `SEED_DEMO=true`, ditambahkan juga 12 user contoh (password `demo-password`).
+Dengan `SEED_DEMO=true`, ditambahkan juga 12 user contoh (password `demo-password`) dan toko contoh
+(12 produk, 20 pelanggan, ±260 pesanan dalam 60 hari) selama tabel `products` masih kosong.
+Uang disimpan sebagai `BIGINT` dalam satuan terkecil (sen); mata uang tampilan diatur di `CURRENCY`
+pada `web/src/config/app.ts`.
 
 ## Test
 
@@ -77,7 +81,8 @@ src/
   error.rs             # AppError + format { success, data, message }
   auth/                # login/logout/me, session, hash password
   users/               # model + handler CRUD
-  overview.rs          # data halaman Home
+  overview.rs          # ringkasan user (sidebar, kuota seats)
+  commerce.rs          # ringkasan toko untuk halaman Home
   seed.rs              # admin pertama + data demo
   static_files.rs      # sajikan web/dist (SPA fallback)
 tests/api.rs           # test integrasi API
@@ -111,7 +116,8 @@ web/src/
 | POST | `/api/auth/login` | `{ email, password }` → set cookie session |
 | POST | `/api/auth/logout` | hapus session |
 | GET | `/api/auth/me` | user yang sedang login |
-| GET | `/api/overview` | statistik halaman Home |
+| GET | `/api/overview` | ringkasan user (dipakai sidebar) |
+| GET | `/api/commerce/overview` | ringkasan toko untuk Home (jumlah uang dalam sen) |
 | GET | `/api/users?q=&role=&page=&per_page=&sort=&dir=` | daftar user |
 | POST | `/api/users` | tambah user (admin) |
 | GET/PUT/DELETE | `/api/users/{id}` | detail / ubah / hapus (admin) |

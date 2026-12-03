@@ -1,11 +1,13 @@
 import { HomeIcon, SettingsIcon, ShieldIcon, UsersIcon, PenLineIcon, EyeIcon } from "lucide-react"
 
 import type { LucideIcon } from "lucide-react"
-import type { Role } from "@/types/api"
+import type { OrderStatus, Role } from "@/types/api"
 
 /** Change these when starting a new project from this template. */
 export const APP_NAME = "Dashboard"
 export const APP_PLAN = "Pro"
+/** ISO 4217 code for prices; the API sends amounts in minor units (cents / sen). */
+export const CURRENCY = "IDR"
 /** Seats shown in the sidebar usage card. */
 export const SEAT_LIMIT = 50
 
@@ -49,3 +51,11 @@ export const STATUS_LABEL = {
   invited: "Invited",
   suspended: "Suspended",
 } as const
+
+export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
+  pending: "Pending",
+  processing: "Processing",
+  shipped: "Shipped",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+}

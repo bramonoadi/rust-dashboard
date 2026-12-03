@@ -2,6 +2,7 @@
 //! integration tests in `tests/` build the app the same way.
 
 pub mod auth;
+pub mod commerce;
 pub mod config;
 pub mod error;
 pub mod overview;
@@ -27,6 +28,7 @@ pub fn router(state: AppState) -> Router {
         .route("/auth/logout", post(auth::handlers::logout))
         .route("/auth/me", get(auth::handlers::me))
         .route("/overview", get(overview::overview))
+        .route("/commerce/overview", get(commerce::overview))
         .route("/users", get(users::handlers::list).post(users::handlers::create))
         .route(
             "/users/{id}",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { hashIndex, initials } from "./format"
+import { changeRatio, formatMoney, hashIndex, initials } from "./format"
 
 describe("initials", () => {
   it("should use first and last name when there are several words", () => {
@@ -31,5 +31,23 @@ describe("hashIndex", () => {
       expect(index).toBeGreaterThanOrEqual(0)
       expect(index).toBeLessThan(5)
     }
+  })
+})
+
+describe("formatMoney", () => {
+  it("should convert minor units to whole currency units", () => {
+    const formatted = formatMoney(125_000_000, "IDR")
+    expect(formatted.replace(/\D/g, "")).toBe("1250000")
+  })
+})
+
+describe("changeRatio", () => {
+  it("should give the relative change against the previous period", () => {
+    expect(changeRatio(120, 100)).toBeCloseTo(0.2)
+    expect(changeRatio(80, 100)).toBeCloseTo(-0.2)
+  })
+
+  it("should return null when the previous period is zero", () => {
+    expect(changeRatio(50, 0)).toBeNull()
   })
 })
