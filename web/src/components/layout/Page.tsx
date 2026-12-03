@@ -96,15 +96,19 @@ function RecentPeople() {
   if (people.length === 0) return null
 
   return (
-    <div className="mr-1 hidden -space-x-2 sm:flex">
-      {people.map((person) => (
-        <Tooltip key={person.id}>
-          <TooltipTrigger render={<span className="rounded-full ring-2 ring-background" />}>
-            <NameAvatar name={person.name} size="sm" className="rounded-full" />
-          </TooltipTrigger>
-          <TooltipContent>{person.name}</TooltipContent>
-        </Tooltip>
-      ))}
-    </div>
+    <>
+      {/* Separates the avatars from the notifications bell. */}
+      <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden />
+      <div className="mr-1 hidden -space-x-2 sm:flex">
+        {people.map((person) => (
+          <Tooltip key={person.id}>
+            <TooltipTrigger render={<span className="rounded-full ring-2 ring-background" />}>
+              <NameAvatar name={person.name} size="sm" className="rounded-full" />
+            </TooltipTrigger>
+            <TooltipContent>{person.name}</TooltipContent>
+          </Tooltip>
+        ))}
+      </div>
+    </>
   )
 }
