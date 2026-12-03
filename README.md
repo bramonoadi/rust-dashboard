@@ -1,6 +1,6 @@
 # Rust Dashboard — master template
 
-Template awal untuk proyek dashboard berikutnya: **Rust (Axum + SQLx) + PostgreSQL** di backend,
+Template awal untuk dashboard proyek apapun : **Rust (Axum + SQLx) + PostgreSQL** di backend,
 **React + Vite + TypeScript + Tailwind CSS v4 + shadcn/ui** di frontend. Layout mengikuti desain
 app shell gelap: sidebar, top bar dengan pencarian ⌘K, panel terpisah, dan kartu tabel ala spreadsheet.
 
