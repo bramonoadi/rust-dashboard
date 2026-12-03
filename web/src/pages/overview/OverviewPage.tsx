@@ -71,8 +71,6 @@ export function OverviewPage() {
 
   return (
     <Page title="Home" icon={HomeIcon}>
-      <StorePanel data={data} onRefresh={() => void refetch()} refreshing={isFetching} />
-
       <div className="flex min-w-0 flex-1 flex-col px-3 pb-3 sm:px-4 sm:pb-4">
         <PanelTabs tabs={[{ id: "overview", label: "Overview", icon: LayoutGridIcon }]} activeId="overview" />
 
@@ -144,6 +142,8 @@ export function OverviewPage() {
           </div>
         )}
       </div>
+
+      <StorePanel data={data} onRefresh={() => void refetch()} refreshing={isFetching} />
     </Page>
   )
 }

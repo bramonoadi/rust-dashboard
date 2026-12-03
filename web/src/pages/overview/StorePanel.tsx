@@ -25,8 +25,8 @@ const PIPELINE: { status: OrderStatus; bar: string }[] = [
 ]
 
 /**
- * The left panel of the design (the thread with the progress card), used
- * here for the store: order pipeline, low stock and best sellers.
+ * The side panel of the design (the thread with the progress card), shown on
+ * the right of Home for the store: order pipeline, low stock and best sellers.
  */
 export function StorePanel({ data, onRefresh, refreshing }: StorePanelProps) {
   const countOf = (status: OrderStatus) => data?.statuses.find((s) => s.status === status)?.count ?? 0
@@ -34,7 +34,7 @@ export function StorePanel({ data, onRefresh, refreshing }: StorePanelProps) {
   const open = countOf("pending") + countOf("processing") + countOf("shipped")
 
   return (
-    <aside className="hidden w-[400px] shrink-0 flex-col border-r xl:flex">
+    <aside className="hidden w-[400px] shrink-0 flex-col border-l xl:flex">
       <div className="flex h-12 items-center gap-2 px-4">
         <LayoutListIcon className="size-4 text-muted-foreground" />
         <h2 className="text-sm font-medium">Store</h2>
