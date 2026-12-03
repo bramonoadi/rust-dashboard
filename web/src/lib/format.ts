@@ -51,3 +51,24 @@ export function hashIndex(value: string, n: number): number {
   for (const char of value) hash = (hash * 31 + char.charCodeAt(0)) | 0
   return Math.abs(hash) % n
 }
+
+const relativeFormatter = new Intl.RelativeTimeFormat(undefined, { numeric: "auto", style: "short" })
+const RELATIVE_STEPS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ["second", 60],
+  ["minute", 60],
+  ["hour", 24],
+  ["day", 7],
+  ["week", 4.35],
+  ["month", 12],
+  ["year", Number.POSITIVE_INFINITY],
+]
+
+/** "5 min. ago", "yesterday", "3 wk. ago" — relative to `now`. */
+export function formatRelativeTime(iso: string, now: Date = new Date()): string {
+  let value = (new Date(iso).getTime() - now.getTime()) / 1000
+  for (const [unit, size] of RELATIVE_STEPS) {
+    if (Math.abs(value) < size) return relativeFormatter.format(Math.round(value), unit)
+    value /= size
+  }
+  return relativeFormatter.format(Math.round(value), "year")
+}

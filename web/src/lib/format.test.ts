@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { changeRatio, formatMoney, hashIndex, initials } from "./format"
+import { changeRatio, formatMoney, formatRelativeTime, hashIndex, initials } from "./format"
 
 describe("initials", () => {
   it("should use first and last name when there are several words", () => {
@@ -49,5 +49,16 @@ describe("changeRatio", () => {
 
   it("should return null when the previous period is zero", () => {
     expect(changeRatio(50, 0)).toBeNull()
+  })
+})
+
+describe("formatRelativeTime", () => {
+  const now = new Date("2026-12-03T12:00:00Z")
+
+  it("should pick the largest whole unit when the time is in the past", () => {
+    const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto", style: "short" })
+    expect(formatRelativeTime("2026-12-03T11:55:00Z", now)).toBe(rtf.format(-5, "minute"))
+    expect(formatRelativeTime("2026-12-03T09:00:00Z", now)).toBe(rtf.format(-3, "hour"))
+    expect(formatRelativeTime("2026-12-01T12:00:00Z", now)).toBe(rtf.format(-2, "day"))
   })
 })

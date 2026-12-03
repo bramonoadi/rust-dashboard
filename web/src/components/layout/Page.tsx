@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { NameAvatar } from "@/components/common/NameAvatar"
 import { overviewQuery } from "@/services/overview"
+import { NotificationsMenu } from "./NotificationsMenu"
 import { GLOBAL_SEARCH_ID, useSidebar } from "./sidebar-context"
 
 import type { LucideIcon } from "lucide-react"
@@ -34,6 +35,7 @@ export function Page({ title, icon: Icon, actions, children }: PageProps) {
         </div>
 
         <div className="ml-auto flex items-center gap-2 md:ml-0">
+          <NotificationsMenu />
           <RecentPeople />
           {actions}
         </div>
