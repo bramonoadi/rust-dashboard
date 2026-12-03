@@ -23,7 +23,8 @@ Use **bun** for the frontend (pnpm is broken on this machine). No Docker; Postgr
 - Errors: return `AppError`; database/internal details are logged, never sent to the client.
 - Queries use runtime `sqlx::query_as` with `FromRow` (no compile-time macros, so no DB needed to build).
 - New table → new file in `migrations/` (`000N_name.sql`). Never edit an applied migration.
-- Protected handlers take `CurrentUser`; admin-only ones call `current.require_admin()?`.
+- Protected handlers take `CurrentUser`; admin-only ones call `current.require_admin()?`,
+  day-to-day edits (orders) call `current.require_editor()?` (admin or editor).
 - Sort columns are matched against a fixed list; never interpolate user input into SQL.
 
 - Routes live in `src/lib.rs` (`router`); `main.rs` only boots. New endpoints get a test in `tests/`.
@@ -35,7 +36,7 @@ Use **bun** for the frontend (pnpm is broken on this machine). No Docker; Postgr
 - A page = `<Page title icon actions>` + content; lists use `DataSheet` (+ `PanelTabs`).
 - Forms: react-hook-form + zod; field errors under the field, server errors as `toast.error`.
 - Base UI triggers use `render={<Button …/>}` (not `asChild`).
-- List filters live in the URL (`validateSearch` with zod).
+- List filters live in the URL (`validateSearch` with zod); list search boxes use `useSheetSearch`.
 - Imports: external, `@/…`, relative, then types. Named exports everywhere.
 - Tests: `*.test.ts(x)` next to the file; mock the API with `mockFetchJson`, routes with
   `renderWithRouter` from `@/test/utils`. Names read "should … when …".

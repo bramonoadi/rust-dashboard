@@ -12,6 +12,7 @@ import { z } from "zod"
 import { AppShell } from "@/components/layout/AppShell"
 import { LoginPage } from "@/pages/LoginPage"
 import { NotFoundPage } from "@/pages/NotFoundPage"
+import { ordersSearchSchema } from "@/pages/orders/search"
 import { usersSearchSchema } from "@/pages/users/search"
 import { meQuery } from "@/services/auth"
 
@@ -48,6 +49,13 @@ const appRoute = createRoute({
 
 const overviewRoute = createRoute({ getParentRoute: () => appRoute, path: "/", component: lazyRouteComponent(() => import("@/pages/overview/OverviewPage"), "OverviewPage") })
 
+const ordersRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/orders",
+  validateSearch: ordersSearchSchema,
+  component: lazyRouteComponent(() => import("@/pages/orders/OrdersPage"), "OrdersPage"),
+})
+
 const usersRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/users",
@@ -60,7 +68,7 @@ const settingsRoute = createRoute({ getParentRoute: () => appRoute, path: "/sett
 // Pages load on demand, so the chart library is only fetched on the overview.
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([overviewRoute, usersRoute, settingsRoute]),
+  appRoute.addChildren([overviewRoute, ordersRoute, usersRoute, settingsRoute]),
 ])
 
 export function createAppRouter(queryClient: QueryClient) {

@@ -111,7 +111,7 @@ function SidebarFull({ className }: { className?: string }) {
           className="h-9 flex-1 justify-start gap-2 rounded-full px-3.5"
           onClick={() => {
             closeMobile()
-            void navigate({ to: "/users", search: (prev) => ({ ...prev, new: true }) })
+            void navigate({ to: "/users", search: { new: true } })
           }}
         >
           <PlusIcon /> New
@@ -236,7 +236,7 @@ function SidebarRail({ className }: { className?: string }) {
             size="icon-lg"
             className="rounded-full"
             aria-label="New user"
-            onClick={() => void navigate({ to: "/users", search: (prev) => ({ ...prev, new: true }) })}
+            onClick={() => void navigate({ to: "/users", search: { new: true } })}
           >
             <PlusIcon />
           </Button>

@@ -14,7 +14,7 @@ import {
   Trash2Icon,
   UsersIcon,
 } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -31,6 +31,7 @@ import {
 import { Page } from "@/components/layout/Page"
 import { DataSheet } from "@/components/sheet/DataSheet"
 import { PanelTabs } from "@/components/sheet/PanelTabs"
+import { useSheetSearch } from "@/components/sheet/useSheetSearch"
 import { USER_COLUMNS } from "@/components/common/user-columns"
 import { ROLE_LABEL } from "@/config/app"
 import { errorMessage } from "@/lib/api"
@@ -44,7 +45,6 @@ import type { Role, User } from "@/types/api"
 import type { UsersSearch } from "./search"
 
 const PER_PAGE = 20
-const SEARCH_DELAY_MS = 300
 
 const SORT_OPTIONS: { value: NonNullable<UsersSearch["sort"]>; label: string }[] = [
   { value: "created_at", label: "Joined" },
@@ -75,22 +75,7 @@ export function UsersPage() {
   const setSearch = (patch: Partial<UsersSearch>) =>
     void navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true })
 
-  // Typing updates the URL after a short pause, so each keystroke is not a request.
-  const [query, setQuery] = useState(search.q ?? "")
-  // When the URL's q changes from outside (top bar search, back button), follow it.
-  const [syncedQ, setSyncedQ] = useState(search.q)
-  if (syncedQ !== search.q) {
-    setSyncedQ(search.q)
-    setQuery(search.q ?? "")
-  }
-  useEffect(() => {
-    const next = query.trim() || undefined
-    if (next === search.q) return
-    const timer = window.setTimeout(() => setSearch({ q: next, page: undefined }), SEARCH_DELAY_MS)
-    return () => window.clearTimeout(timer)
-    // setSearch is recreated each render; the effect only depends on the text.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query])
+  const [query, setQuery] = useSheetSearch(search.q, (q) => setSearch({ q, page: undefined }))
 
   const total = data?.total ?? 0
   const pageCount = Math.max(Math.ceil(total / PER_PAGE), 1)

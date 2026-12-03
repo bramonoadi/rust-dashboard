@@ -10,6 +10,9 @@ Sudah termasuk:
 - Layout dashboard: sidebar (bisa disembunyikan, jadi drawer di mobile), top bar, mode gelap/terang/sistem
 - Halaman **Home** (contoh e-commerce): pendapatan, pesanan, rata-rata nilai pesanan, pelanggan,
   grafik pendapatan 30 hari, alur status pesanan, stok menipis, produk terlaris, tabel pesanan terbaru
+- Halaman **Orders**: daftar pesanan (cari #nomor/pelanggan, filter status, sort, paginasi, CSV),
+  dialog detail berisi item, dan tombol ubah status (Pending → Processing → Shipped → Delivered,
+  atau Cancelled sebelum dikirim) untuk admin & editor
 - Halaman **Users**: CRUD lengkap, cari, filter role, sort, paginasi, ekspor CSV, dialog tambah/edit/hapus
 - Halaman **Settings**: profil dan pilihan tema
 - Format API seragam: `{ success, data, message }`
@@ -81,6 +84,7 @@ src/
   error.rs             # AppError + format { success, data, message }
   auth/                # login/logout/me, session, hash password
   users/               # model + handler CRUD
+  orders/              # daftar, detail, ubah status pesanan
   overview.rs          # ringkasan user (sidebar, kuota seats)
   commerce.rs          # ringkasan toko untuk halaman Home
   seed.rs              # admin pertama + data demo
@@ -121,4 +125,7 @@ web/src/
 | GET | `/api/users?q=&role=&page=&per_page=&sort=&dir=` | daftar user |
 | POST | `/api/users` | tambah user (admin) |
 | GET/PUT/DELETE | `/api/users/{id}` | detail / ubah / hapus (admin) |
+| GET | `/api/orders?q=&status=&page=&per_page=&sort=&dir=` | daftar pesanan |
+| GET | `/api/orders/{id}` | detail pesanan + item + status berikutnya yang boleh |
+| PATCH | `/api/orders/{id}/status` | `{ status }` ubah status (admin, editor) |
 | GET | `/api/health` | cek server |

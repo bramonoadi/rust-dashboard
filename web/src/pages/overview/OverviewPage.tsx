@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
+import { useNavigate } from "@tanstack/react-router"
 import {
   HomeIcon,
   LayoutGridIcon,
@@ -35,6 +36,7 @@ interface Stat {
 }
 
 export function OverviewPage() {
+  const navigate = useNavigate()
   const { data, isPending, isError, error, refetch, isFetching } = useQuery(commerceOverviewQuery)
   const t = data?.totals
 
@@ -127,9 +129,15 @@ export function OverviewPage() {
               icon={ShoppingCartIcon}
               title="Recent orders"
               status={isPending ? "Loading…" : undefined}
+              actions={
+                <Button variant="ghost" onClick={() => void navigate({ to: "/orders" })}>
+                  View all
+                </Button>
+              }
               columns={ORDER_COLUMNS}
               rows={data?.recent_orders ?? []}
               getRowId={(o) => o.id}
+              onRowClick={(o) => void navigate({ to: "/orders", search: { order: o.id } })}
               loading={isPending}
               emptyText="No orders yet"
             />

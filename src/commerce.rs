@@ -2,7 +2,7 @@
 //! (cents / sen); revenue never counts cancelled orders.
 
 use axum::extract::State;
-use chrono::{DateTime, NaiveDate, Utc};
+use chrono::NaiveDate;
 use serde::Serialize;
 use sqlx::FromRow;
 use uuid::Uuid;
@@ -10,6 +10,7 @@ use uuid::Uuid;
 use crate::{
     auth::session::CurrentUser,
     error::{ApiResult, ok},
+    orders::model::OrderRow,
     state::AppState,
 };
 
@@ -53,18 +54,6 @@ pub struct TopProduct {
     pub revenue: i64,
 }
 
-#[derive(Serialize, FromRow)]
-pub struct RecentOrder {
-    pub id: Uuid,
-    pub number: i64,
-    pub customer_name: String,
-    pub customer_email: String,
-    pub status: String,
-    pub items: i64,
-    pub total: i64,
-    pub created_at: DateTime<Utc>,
-}
-
 #[derive(Serialize)]
 pub struct CommerceOverview {
     pub totals: Totals,
@@ -72,7 +61,7 @@ pub struct CommerceOverview {
     pub statuses: Vec<StatusCount>,
     pub low_stock: Vec<LowStockProduct>,
     pub top_products: Vec<TopProduct>,
-    pub recent_orders: Vec<RecentOrder>,
+    pub recent_orders: Vec<OrderRow>,
 }
 
 /// Products at or below this stock level are listed as low stock.
@@ -139,7 +128,7 @@ pub async fn overview(State(state): State<AppState>, _user: CurrentUser) -> ApiR
     .fetch_all(&state.pool)
     .await?;
 
-    let recent_orders = sqlx::query_as::<_, RecentOrder>(
+    let recent_orders = sqlx::query_as::<_, OrderRow>(
         "SELECT o.id, o.number, c.name AS customer_name, c.email AS customer_email, o.status,
                 COALESCE((SELECT SUM(quantity) FROM order_items WHERE order_id = o.id), 0)::bigint AS items,
                 o.total, o.created_at

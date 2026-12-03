@@ -409,3 +409,111 @@ async fn shop_is_empty_without_demo_seed(pool: PgPool) {
     assert_eq!(reply.body["data"]["totals"]["revenue_30d"], 0);
     assert_eq!(reply.body["data"]["daily"].as_array().unwrap().len(), 30);
 }
+
+// ── Orders ──────────────────────────────────────────────────────────────────
+
+/// Id of the newest order with the given status, straight from the database.
+async fn order_with_status(app: &TestApp, status: &str) -> String {
+    let id: uuid::Uuid =
+        sqlx::query_scalar("SELECT id FROM orders WHERE status = $1 ORDER BY created_at DESC LIMIT 1")
+            .bind(status)
+            .fetch_one(&app.pool)
+            .await
+            .unwrap();
+    id.to_string()
+}
+
+#[sqlx::test]
+async fn orders_list_filters_searches_and_pages(pool: PgPool) {
+    let app = TestApp::new(pool, true).await;
+    let cookie = app.login_admin().await;
+
+    let all = app.send(Method::GET, "/api/orders?per_page=10", Some(&cookie), None).await;
+    assert_eq!(all.status, StatusCode::OK, "{}", all.body);
+    let total = all.body["data"]["total"].as_i64().unwrap();
+    assert!(total > 200);
+    let items = all.body["data"]["items"].as_array().unwrap();
+    assert_eq!(items.len(), 10);
+    assert!(items[0]["customer_name"].is_string() && items[0]["items"].as_i64().unwrap() >= 1);
+
+    let delivered = app.send(Method::GET, "/api/orders?status=delivered", Some(&cookie), None).await;
+    let rows = delivered.body["data"]["items"].as_array().unwrap();
+    assert!(!rows.is_empty() && rows.iter().all(|o| o["status"] == "delivered"));
+
+    let number = items[3]["number"].as_i64().unwrap();
+    let by_number = app.send(Method::GET, &format!("/api/orders?q=%23{number}"), Some(&cookie), None).await;
+    assert_eq!(by_number.body["data"]["total"], 1);
+    assert_eq!(by_number.body["data"]["items"][0]["number"], number);
+
+    let by_customer = app.send(Method::GET, "/api/orders?q=rina", Some(&cookie), None).await;
+    let rows = by_customer.body["data"]["items"].as_array().unwrap();
+    assert!(!rows.is_empty() && rows.iter().all(|o| o["customer_name"] == "Rina Kusuma"));
+
+    let by_total = app.send(Method::GET, "/api/orders?sort=total&dir=desc&per_page=5", Some(&cookie), None).await;
+    let totals: Vec<i64> = by_total.body["data"]["items"].as_array().unwrap().iter().map(|o| o["total"].as_i64().unwrap()).collect();
+    assert!(totals.windows(2).all(|w| w[0] >= w[1]), "{totals:?}");
+
+    let bad_status = app.send(Method::GET, "/api/orders?status=lost", Some(&cookie), None).await;
+    assert_eq!(bad_status.status, StatusCode::BAD_REQUEST);
+}
+
+#[sqlx::test]
+async fn order_detail_lists_items_that_add_up_to_the_total(pool: PgPool) {
+    let app = TestApp::new(pool, true).await;
+    let cookie = app.login_admin().await;
+    let id = order_with_status(&app, "pending").await;
+
+    let reply = app.send(Method::GET, &format!("/api/orders/{id}"), Some(&cookie), None).await;
+    assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
+    let data = &reply.body["data"];
+    let lines = data["line_items"].as_array().unwrap();
+    assert!(!lines.is_empty());
+    let sum: i64 = lines.iter().map(|l| l["subtotal"].as_i64().unwrap()).sum();
+    assert_eq!(sum, data["total"].as_i64().unwrap());
+    assert_eq!(data["next_statuses"], json!(["processing", "cancelled"]));
+
+    let missing = app
+        .send(Method::GET, &format!("/api/orders/{}", uuid::Uuid::new_v4()), Some(&cookie), None)
+        .await;
+    assert_eq!(missing.status, StatusCode::NOT_FOUND);
+}
+
+#[sqlx::test]
+async fn order_status_moves_forward_only(pool: PgPool) {
+    let app = TestApp::new(pool, true).await;
+    let cookie = app.login_admin().await;
+    let id = order_with_status(&app, "pending").await;
+    let uri = format!("/api/orders/{id}/status");
+
+    let skip = app.send(Method::PATCH, &uri, Some(&cookie), Some(json!({ "status": "delivered" }))).await;
+    assert_eq!(skip.status, StatusCode::CONFLICT, "pending cannot jump to delivered");
+
+    for (status, next) in [("processing", json!(["shipped", "cancelled"])), ("shipped", json!(["delivered"])), ("delivered", json!([]))] {
+        let reply = app.send(Method::PATCH, &uri, Some(&cookie), Some(json!({ "status": status }))).await;
+        assert_eq!(reply.status, StatusCode::OK, "{status}: {}", reply.body);
+        assert_eq!(reply.body["data"]["status"], status);
+        assert_eq!(reply.body["data"]["next_statuses"], next);
+    }
+
+    let back = app.send(Method::PATCH, &uri, Some(&cookie), Some(json!({ "status": "cancelled" }))).await;
+    assert_eq!(back.status, StatusCode::CONFLICT, "delivered is final");
+}
+
+#[sqlx::test]
+async fn editors_can_update_orders_but_viewers_cannot(pool: PgPool) {
+    let app = TestApp::new(pool, true).await;
+    let admin = app.login_admin().await;
+    app.create_user(&admin, "editor@test.local", "editor").await;
+    app.create_user(&admin, "viewer@test.local", "viewer").await;
+    let editor = app.login("editor@test.local", "user-password").await;
+    let viewer = app.login("viewer@test.local", "user-password").await;
+    let id = order_with_status(&app, "pending").await;
+    let uri = format!("/api/orders/{id}/status");
+
+    let read = app.send(Method::GET, "/api/orders", Some(&viewer), None).await;
+    assert_eq!(read.status, StatusCode::OK);
+    let denied = app.send(Method::PATCH, &uri, Some(&viewer), Some(json!({ "status": "processing" }))).await;
+    assert_eq!(denied.status, StatusCode::FORBIDDEN);
+    let allowed = app.send(Method::PATCH, &uri, Some(&editor), Some(json!({ "status": "processing" }))).await;
+    assert_eq!(allowed.status, StatusCode::OK, "{}", allowed.body);
+}

@@ -5,6 +5,7 @@ pub mod auth;
 pub mod commerce;
 pub mod config;
 pub mod error;
+pub mod orders;
 pub mod overview;
 pub mod seed;
 pub mod state;
@@ -15,7 +16,7 @@ use std::time::Duration;
 
 use axum::{
     Router,
-    routing::{get, post},
+    routing::{get, patch, post},
 };
 use tower_http::trace::TraceLayer;
 
@@ -36,6 +37,9 @@ pub fn router(state: AppState) -> Router {
                 .put(users::handlers::update)
                 .delete(users::handlers::delete),
         )
+        .route("/orders", get(orders::handlers::list))
+        .route("/orders/{id}", get(orders::handlers::get))
+        .route("/orders/{id}/status", patch(orders::handlers::update_status))
         .route("/health", get(|| async { "ok" }));
 
     Router::new()

@@ -1,4 +1,4 @@
-import { HomeIcon, SettingsIcon, ShieldIcon, UsersIcon, PenLineIcon, EyeIcon } from "lucide-react"
+import { EyeIcon, HomeIcon, PenLineIcon, SettingsIcon, ShieldIcon, ShoppingCartIcon, UsersIcon } from "lucide-react"
 
 import type { LucideIcon } from "lucide-react"
 import type { OrderStatus, Role } from "@/types/api"
@@ -13,7 +13,7 @@ export const SEAT_LIMIT = 50
 
 export interface NavLink {
   label: string
-  to: "/" | "/users" | "/settings"
+  to: "/" | "/orders" | "/users" | "/settings"
   icon: LucideIcon
   /** Exact match for the active state (needed for "/"). */
   exact?: boolean
@@ -23,6 +23,7 @@ export interface NavLink {
 
 export const PRIMARY_NAV: NavLink[] = [
   { label: "Home", to: "/", icon: HomeIcon, exact: true },
+  { label: "Orders", to: "/orders", icon: ShoppingCartIcon },
   { label: "Users", to: "/users", icon: UsersIcon, countKey: "users" },
   { label: "Settings", to: "/settings", icon: SettingsIcon },
 ]

@@ -6,7 +6,7 @@ import { CURRENCY, ORDER_STATUS_LABEL } from "@/config/app"
 import { formatDate, formatMoney, formatNumber } from "@/lib/format"
 
 import type { SheetColumn } from "@/components/sheet/DataSheet"
-import type { OrderStatus, RecentOrder } from "@/types/api"
+import type { OrderStatus, Order } from "@/types/api"
 
 export const ORDER_STATUS_DOT: Record<OrderStatus, "success" | "warning" | "destructive" | "primary" | "muted"> = {
   pending: "warning",
@@ -16,8 +16,8 @@ export const ORDER_STATUS_DOT: Record<OrderStatus, "success" | "warning" | "dest
   cancelled: "destructive",
 }
 
-/** Columns for an order list (Home's "Recent orders"). */
-export const ORDER_COLUMNS: SheetColumn<RecentOrder>[] = [
+/** Columns for an order list, shared by the Orders page and Home's "Recent orders". */
+export const ORDER_COLUMNS: SheetColumn<Order>[] = [
   {
     key: "number",
     header: "Order",

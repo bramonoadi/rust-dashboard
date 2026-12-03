@@ -77,6 +77,15 @@ impl CurrentUser {
             Err(AppError::Forbidden)
         }
     }
+
+    /// Admins and editors may change day-to-day data such as orders; viewers only read.
+    pub fn require_editor(&self) -> Result<(), AppError> {
+        if matches!(self.0.role, Role::Admin | Role::Editor) {
+            Ok(())
+        } else {
+            Err(AppError::Forbidden)
+        }
+    }
 }
 
 impl FromRequestParts<AppState> for CurrentUser {

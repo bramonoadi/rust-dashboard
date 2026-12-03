@@ -52,7 +52,19 @@ export const api = {
     apiRequest<T>(path, { method: "POST", body: data === undefined ? undefined : JSON.stringify(data) }),
   put: <T>(path: string, data: unknown): Promise<T> =>
     apiRequest<T>(path, { method: "PUT", body: JSON.stringify(data) }),
+  patch: <T>(path: string, data: unknown): Promise<T> =>
+    apiRequest<T>(path, { method: "PATCH", body: JSON.stringify(data) }),
   delete: <T>(path: string): Promise<T> => apiRequest<T>(path, { method: "DELETE" }),
+}
+
+/** `?a=1&b=x` from an object, skipping empty values; "" when nothing is set. */
+export function toQueryString(params: object): string {
+  const search = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== "") search.set(key, String(value))
+  }
+  const qs = search.toString()
+  return qs ? `?${qs}` : ""
 }
 
 export function errorMessage(error: unknown): string {

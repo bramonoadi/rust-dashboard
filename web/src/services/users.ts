@@ -1,17 +1,8 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
 
-import { api } from "@/lib/api"
+import { api, toQueryString } from "@/lib/api"
 
 import type { Page, User, UserInput, UserListParams } from "@/types/api"
-
-function toQueryString(params: UserListParams): string {
-  const search = new URLSearchParams()
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== "") search.set(key, String(value))
-  }
-  const qs = search.toString()
-  return qs ? `?${qs}` : ""
-}
 
 export const usersQuery = (params: UserListParams) =>
   queryOptions({

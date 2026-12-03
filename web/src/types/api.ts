@@ -70,10 +70,11 @@ export interface CommerceOverview {
   statuses: { status: OrderStatus; count: number }[]
   low_stock: { id: string; name: string; sku: string; stock: number }[]
   top_products: { id: string; name: string; quantity: number; revenue: number }[]
-  recent_orders: RecentOrder[]
+  recent_orders: Order[]
 }
 
-export interface RecentOrder {
+/** An order as listed: customer and item count joined in. Amounts in minor units. */
+export interface Order {
   id: string
   number: number
   customer_name: string
@@ -82,4 +83,29 @@ export interface RecentOrder {
   items: number
   total: number
   created_at: string
+}
+
+export interface OrderLineItem {
+  product_id: string
+  name: string
+  sku: string
+  quantity: number
+  unit_price: number
+  subtotal: number
+}
+
+export interface OrderDetail extends Order {
+  customer_city: string | null
+  line_items: OrderLineItem[]
+  /** Statuses this order may move to next; empty once delivered or cancelled. */
+  next_statuses: OrderStatus[]
+}
+
+export interface OrderListParams {
+  q?: string
+  status?: OrderStatus
+  page?: number
+  per_page?: number
+  sort?: "number" | "customer" | "status" | "total" | "created_at"
+  dir?: "asc" | "desc"
 }
