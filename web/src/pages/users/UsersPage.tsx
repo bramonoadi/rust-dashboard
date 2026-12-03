@@ -14,7 +14,7 @@ import {
   Trash2Icon,
   UsersIcon,
 } from "lucide-react"
-import { useMemo, useState } from "react"
+import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -36,27 +36,31 @@ import { userColumns } from "@/components/common/user-columns"
 import { errorMessage } from "@/lib/api"
 import { formatNumber } from "@/lib/format"
 import { useT } from "@/lib/i18n"
-import { meQuery } from "@/services/auth"
+import { meQuery, useCan } from "@/services/auth"
+import { useRoleDirectory } from "@/services/roles"
 import { usersQuery } from "@/services/users"
 import { DeleteUserDialog } from "./DeleteUserDialog"
 import { UserFormDialog } from "./UserFormDialog"
 
-import type { Role, User } from "@/types/api"
+import type { User } from "@/types/api"
 import type { UsersSearch } from "./search"
 
 const PER_PAGE = 20
 
 const SORT_OPTIONS: NonNullable<UsersSearch["sort"]>[] = ["created_at", "name", "email", "role", "status"]
-const ROLES: Role[] = ["admin", "editor", "viewer"]
 
 export function UsersPage() {
   const t = useT()
-  const columns = useMemo(() => userColumns(t), [t])
+  const directory = useRoleDirectory()
+  const columns = userColumns(t, directory)
   const sortLabels = t.users.sort
   const search = useSearch({ from: "/_app/users" })
   const navigate = useNavigate({ from: "/users" })
   const { data: me } = useQuery(meQuery)
-  const isAdmin = me?.role === "admin"
+  const can = useCan()
+  const canCreate = can("users.create")
+  const canUpdate = can("users.update")
+  const canDelete = can("users.delete")
 
   const page = search.page ?? 1
   const sort = search.sort ?? "created_at"
@@ -68,7 +72,7 @@ export function UsersPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [editing, setEditing] = useState<User | null>(null)
   const [deleting, setDeleting] = useState<User | null>(null)
-  const formOpen = isAdmin && (Boolean(search.new) || editing !== null)
+  const formOpen = (canCreate && Boolean(search.new)) || (canUpdate && editing !== null)
 
   const setSearch = (patch: Partial<UsersSearch>) =>
     void navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true })
@@ -108,7 +112,7 @@ export function UsersPage() {
       ? [
           {
             id: search.role,
-            label: t.savedViews[search.role],
+            label: directory.labelOf(search.role),
             icon: UsersIcon,
             count: total,
             onClose: () => setSearch({ role: undefined, page: undefined }),
@@ -139,13 +143,13 @@ export function UsersPage() {
                     <DropdownMenuRadioGroup
                       value={search.role ?? "all"}
                       onValueChange={(v) =>
-                        setSearch({ role: v === "all" ? undefined : (v as Role), page: undefined })
+                        setSearch({ role: v === "all" ? undefined : String(v), page: undefined })
                       }
                     >
                       <DropdownMenuRadioItem value="all">{t.users.allRoles}</DropdownMenuRadioItem>
-                      {ROLES.map((value) => (
-                        <DropdownMenuRadioItem key={value} value={value}>
-                          {t.role[value]}
+                      {directory.roles.map((role) => (
+                        <DropdownMenuRadioItem key={role.key} value={role.key}>
+                          {directory.labelOf(role.key)}
                         </DropdownMenuRadioItem>
                       ))}
                     </DropdownMenuRadioGroup>
@@ -191,7 +195,7 @@ export function UsersPage() {
               >
                 <DownloadIcon />
               </Button>
-              {isAdmin && (
+              {canCreate && (
                 <>
                   <span className="mx-1 h-5 w-px bg-border" aria-hidden />
                   <Button variant="outline" className="rounded-full" onClick={() => setSearch({ new: true })}>
@@ -227,7 +231,7 @@ export function UsersPage() {
           selectedId={selectedId}
           onRowClick={(u) => setSelectedId(u.id)}
           rowActions={
-            isAdmin
+            canUpdate || canDelete
               ? (u) => (
                   <DropdownMenu>
                     <DropdownMenuTrigger
@@ -236,16 +240,20 @@ export function UsersPage() {
                       <EllipsisIcon />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-36">
-                      <DropdownMenuItem onClick={() => setEditing(u)}>
-                        <PencilIcon /> {t.common.edit}
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        variant="destructive"
-                        disabled={u.id === me?.id}
-                        onClick={() => setDeleting(u)}
-                      >
-                        <Trash2Icon /> {t.common.delete}
-                      </DropdownMenuItem>
+                      {canUpdate && (
+                        <DropdownMenuItem onClick={() => setEditing(u)}>
+                          <PencilIcon /> {t.common.edit}
+                        </DropdownMenuItem>
+                      )}
+                      {canDelete && (
+                        <DropdownMenuItem
+                          variant="destructive"
+                          disabled={u.id === me?.id}
+                          onClick={() => setDeleting(u)}
+                        >
+                          <Trash2Icon /> {t.common.delete}
+                        </DropdownMenuItem>
+                      )}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 )

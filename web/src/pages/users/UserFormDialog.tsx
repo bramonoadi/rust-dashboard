@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useQuery } from "@tanstack/react-query"
 import { Loader2Icon } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 import { Controller, useForm } from "react-hook-form"
@@ -19,6 +20,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { FormField } from "@/components/common/FormField"
 import { errorMessage } from "@/lib/api"
 import { useT } from "@/lib/i18n"
+import { meQuery } from "@/services/auth"
+import { useRoleDirectory } from "@/services/roles"
 import { useCreateUser, useUpdateUser } from "@/services/users"
 
 import type { Messages } from "@/lib/i18n/en"
@@ -33,7 +36,7 @@ function buildSchema(isEdit: boolean, t: Messages["users"]["form"]) {
     password: isEdit
       ? z.string().refine((v) => v === "" || v.length >= MIN_PASSWORD, t.minChars(MIN_PASSWORD))
       : z.string().min(MIN_PASSWORD, t.minChars(MIN_PASSWORD)),
-    role: z.enum(["admin", "editor", "viewer"]),
+    role: z.string().min(1),
     status: z.enum(["active", "invited", "suspended"]),
   })
 }
@@ -42,7 +45,6 @@ type FormValues = z.infer<ReturnType<typeof buildSchema>>
 
 const EMPTY: FormValues = { name: "", email: "", password: "", role: "viewer", status: "active" }
 
-const ROLES: Role[] = ["admin", "editor", "viewer"]
 const STATUSES: UserStatus[] = ["active", "invited", "suspended"]
 
 interface UserFormDialogProps {
@@ -60,7 +62,10 @@ export function UserFormDialog({ open, onOpenChange, user: userProp = null }: Us
   const t = useT()
   const f = t.users.form
   const schema = useMemo(() => buildSchema(isEdit, f), [isEdit, f])
-  const ROLE_ITEMS = ROLES.map((value) => ({ value, label: t.role[value] }))
+  const directory = useRoleDirectory()
+  const { data: me } = useQuery(meQuery)
+  const isSelf = user !== null && user.id === me?.id
+  const ROLE_ITEMS = directory.roles.map((r) => ({ value: r.key, label: directory.labelOf(r.key) }))
   const STATUS_ITEMS = STATUSES.map((value) => ({ value, label: t.userStatus[value] }))
   const createUser = useCreateUser()
   const updateUser = useUpdateUser()
@@ -133,12 +138,17 @@ export function UserFormDialog({ open, onOpenChange, user: userProp = null }: Us
           </FormField>
 
           <div className="grid grid-cols-2 gap-3">
-            <FormField id="role" label={f.role}>
+            <FormField id="role" label={f.role} hint={isSelf ? f.ownRole : undefined}>
               <Controller
                 control={control}
                 name="role"
                 render={({ field }) => (
-                  <Select items={ROLE_ITEMS} value={field.value} onValueChange={(v) => field.onChange(v as Role)}>
+                  <Select
+                    items={ROLE_ITEMS}
+                    value={field.value}
+                    onValueChange={(v) => field.onChange(v as Role)}
+                    disabled={isSelf}
+                  >
                     <SelectTrigger id="role" className="w-full">
                       <SelectValue />
                     </SelectTrigger>

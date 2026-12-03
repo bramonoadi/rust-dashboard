@@ -14,6 +14,7 @@ import { LoginPage } from "@/pages/LoginPage"
 import { NotFoundPage } from "@/pages/NotFoundPage"
 import { ordersSearchSchema } from "@/pages/orders/search"
 import { productsSearchSchema } from "@/pages/products/search"
+import { rolesSearchSchema } from "@/pages/roles/search"
 import { usersSearchSchema } from "@/pages/users/search"
 import { meQuery } from "@/services/auth"
 
@@ -71,12 +72,19 @@ const usersRoute = createRoute({
   component: lazyRouteComponent(() => import("@/pages/users/UsersPage"), "UsersPage"),
 })
 
+const rolesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/roles",
+  validateSearch: rolesSearchSchema,
+  component: lazyRouteComponent(() => import("@/pages/roles/RolesPage"), "RolesPage"),
+})
+
 const settingsRoute = createRoute({ getParentRoute: () => appRoute, path: "/settings", component: lazyRouteComponent(() => import("@/pages/SettingsPage"), "SettingsPage") })
 
 // Pages load on demand, so the chart library is only fetched on the overview.
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([overviewRoute, ordersRoute, productsRoute, usersRoute, settingsRoute]),
+  appRoute.addChildren([overviewRoute, ordersRoute, productsRoute, usersRoute, rolesRoute, settingsRoute]),
 ])
 
 export function createAppRouter(queryClient: QueryClient) {

@@ -12,7 +12,7 @@ import { CURRENCY } from "@/config/app"
 import { errorMessage } from "@/lib/api"
 import { formatDate, formatMoney, formatNumber } from "@/lib/format"
 import { useT } from "@/lib/i18n"
-import { meQuery } from "@/services/auth"
+import { useCan } from "@/services/auth"
 import { orderQuery, useUpdateOrderStatus } from "@/services/orders"
 
 import type { OrderStatus } from "@/types/api"
@@ -24,10 +24,9 @@ interface OrderDetailDialogProps {
 
 export function OrderDetailDialog({ orderId, onOpenChange }: OrderDetailDialogProps) {
   const t = useT()
-  const { data: me } = useQuery(meQuery)
   const { data: order, isPending, isError, error } = useQuery({ ...orderQuery(orderId ?? ""), enabled: orderId !== null })
   const updateStatus = useUpdateOrderStatus()
-  const canEdit = me?.role === "admin" || me?.role === "editor"
+  const canEdit = useCan()("orders.update")
 
   const move = (status: OrderStatus) => {
     if (!order) return

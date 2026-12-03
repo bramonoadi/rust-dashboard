@@ -1,7 +1,7 @@
-import { EyeIcon, HomeIcon, PackageIcon, PenLineIcon, SettingsIcon, ShieldIcon, ShoppingCartIcon, UsersIcon } from "lucide-react"
+import { HomeIcon, PackageIcon, SettingsIcon, ShieldCheckIcon, ShoppingCartIcon, UsersIcon } from "lucide-react"
 
 import type { LucideIcon } from "lucide-react"
-import type { Role } from "@/types/api"
+import type { Permission } from "@/types/api"
 import type { Messages } from "@/lib/i18n/en"
 
 /** Change these when starting a new project from this template. */
@@ -14,32 +14,23 @@ export const SALES_TARGET_30D = 150_000_000
 export interface NavLink {
   /** Key of the label in the `nav` dictionary. */
   labelKey: keyof Messages["nav"]
-  to: "/" | "/orders" | "/products" | "/users" | "/settings"
+  to: "/" | "/orders" | "/products" | "/users" | "/roles" | "/settings"
   icon: LucideIcon
   /** Exact match for the active state (needed for "/"). */
   exact?: boolean
   /** Key of the count shown on the right, filled by the sidebar. */
-  countKey?: "users"
+  countKey?: "users" | "roles"
+  /** Hidden for users whose role lacks this permission. */
+  permission?: Permission
 }
 
 export const PRIMARY_NAV: NavLink[] = [
-  { labelKey: "home", to: "/", icon: HomeIcon, exact: true },
-  { labelKey: "orders", to: "/orders", icon: ShoppingCartIcon },
-  { labelKey: "products", to: "/products", icon: PackageIcon },
-  { labelKey: "users", to: "/users", icon: UsersIcon, countKey: "users" },
+  { labelKey: "home", to: "/", icon: HomeIcon, exact: true, permission: "dashboard.view" },
+  { labelKey: "orders", to: "/orders", icon: ShoppingCartIcon, permission: "orders.view" },
+  { labelKey: "products", to: "/products", icon: PackageIcon, permission: "products.view" },
+  { labelKey: "users", to: "/users", icon: UsersIcon, countKey: "users", permission: "users.view" },
+  { labelKey: "roles", to: "/roles", icon: ShieldCheckIcon, countKey: "roles", permission: "roles.view" },
   { labelKey: "settings", to: "/settings", icon: SettingsIcon },
-]
-
-export interface SavedView {
-  role: Role
-  icon: LucideIcon
-}
-
-/** Shortcuts in the sidebar's "Saved views" section; labels come from `savedViews` in the dictionaries. */
-export const SAVED_VIEWS: SavedView[] = [
-  { role: "admin", icon: ShieldIcon },
-  { role: "editor", icon: PenLineIcon },
-  { role: "viewer", icon: EyeIcon },
 ]
 
 /** Same threshold as the API's LOW_STOCK_LEVEL. */

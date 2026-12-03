@@ -9,7 +9,7 @@ describe("usersSearchSchema", () => {
   })
 
   it("should drop invalid values instead of failing the page", () => {
-    const parsed = usersSearchSchema.parse({ role: "owner", page: 0, sort: "password_hash", dir: "up" })
+    const parsed = usersSearchSchema.parse({ role: "Bad Role!", page: 0, sort: "password_hash", dir: "up" })
     expect(parsed).toEqual({ q: undefined, role: undefined, page: undefined, sort: undefined, dir: undefined, new: undefined })
   })
 })

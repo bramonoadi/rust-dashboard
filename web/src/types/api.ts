@@ -4,7 +4,9 @@ export interface ApiResponse<T> {
   message: string
 }
 
-export type Role = "admin" | "editor" | "viewer"
+/** Key of a role (built-in: admin, editor, viewer; custom roles get a slug of their name). */
+export type Role = string
+export type BuiltInRole = "admin" | "editor" | "viewer"
 export type UserStatus = "active" | "invited" | "suspended"
 
 export interface User {
@@ -138,4 +140,40 @@ export interface ProductListParams {
   per_page?: number
   sort?: "name" | "sku" | "price" | "stock" | "sold_30d" | "created_at"
   dir?: "asc" | "desc"
+}
+
+/** A permission key, `module.action`, e.g. "orders.update". */
+export type Permission = string
+
+/** The signed-in user with what their role allows. */
+export interface Me extends User {
+  permissions: Permission[]
+}
+
+export type RoleColor = "blue" | "green" | "amber" | "red" | "violet" | "gray"
+
+export interface RoleInfo {
+  id: string
+  key: Role
+  name: string
+  description: string
+  color: RoleColor
+  permissions: Permission[]
+  /** Built-in roles cannot be deleted; admin always has every permission. */
+  is_system: boolean
+  user_count: number
+  created_at: string
+  updated_at: string
+}
+
+export interface RoleInput {
+  name: string
+  description: string
+  color: RoleColor
+  permissions: Permission[]
+}
+
+export interface PermissionGroup {
+  module: string
+  permissions: { key: Permission; action: string }[]
 }

@@ -30,11 +30,12 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { NameAvatar } from "@/components/common/NameAvatar"
-import { APP_NAME, PRIMARY_NAV, SAVED_VIEWS } from "@/config/app"
+import { APP_NAME, PRIMARY_NAV } from "@/config/app"
 import { errorMessage } from "@/lib/api"
 import { useT } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
-import { meQuery, useLogout } from "@/services/auth"
+import { meQuery, useCan, useLogout } from "@/services/auth"
+import { ROLE_COLOR_CLASS, useRoleDirectory } from "@/services/roles"
 import { overviewQuery } from "@/services/overview"
 import { UsageCard } from "./UsageCard"
 import { useSalesTarget } from "./useSalesTarget"
@@ -85,7 +86,10 @@ function SidebarFull({ className }: { className?: string }) {
   const location = useRouterState({ select: (s) => s.location })
   const activeRole = location.pathname === "/users" ? new URLSearchParams(location.searchStr).get("role") : null
 
-  const counts = { users: overview?.totals.total_users }
+  const can = useCan()
+  const { roles, labelOf } = useRoleDirectory()
+  const nav = PRIMARY_NAV.filter((item) => !item.permission || can(item.permission))
+  const counts = { users: overview?.totals.total_users, roles: roles.length || undefined }
   const closeMobile = () => setMobileOpen(false)
 
   return (
@@ -136,7 +140,7 @@ function SidebarFull({ className }: { className?: string }) {
 
       <nav className="-mx-1 mt-4 flex-1 overflow-y-auto px-1" aria-label={t.nav.main}>
         <ul className="space-y-0.5">
-          {PRIMARY_NAV.map((item) => {
+          {nav.map((item) => {
             const count = item.countKey ? counts[item.countKey] : undefined
             return (
               <li key={item.to}>
@@ -158,22 +162,29 @@ function SidebarFull({ className }: { className?: string }) {
           })}
         </ul>
 
-        <SectionLabel>{t.savedViews.title}</SectionLabel>
-        <ul className="space-y-0.5">
-          {SAVED_VIEWS.map((view) => (
-            <li key={view.role}>
-              <Link
-                to="/users"
-                search={{ role: view.role }}
-                className={cn(navItemClass, activeRole === view.role && navItemActiveClass)}
-                onClick={closeMobile}
-              >
-                <view.icon className="size-4 text-muted-foreground" />
-                {t.savedViews[view.role]}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {can("users.view") && roles.length > 0 && (
+          <>
+            <SectionLabel>{t.savedViews.title}</SectionLabel>
+            <ul className="space-y-0.5">
+              {roles.map((role) => (
+                <li key={role.key}>
+                  <Link
+                    to="/users"
+                    search={{ role: role.key }}
+                    className={cn(navItemClass, activeRole === role.key && navItemActiveClass)}
+                    onClick={closeMobile}
+                  >
+                    <span className="flex size-4 items-center justify-center">
+                      <span className={cn("size-2 rounded-full", ROLE_COLOR_CLASS[role.color].dot)} />
+                    </span>
+                    <span className="truncate">{labelOf(role.key)}</span>
+                    <span className="ml-auto text-xs text-muted-foreground tabular-nums">{role.user_count}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </nav>
 
       <UsageCard
@@ -206,7 +217,10 @@ function SidebarRail({ className }: { className?: string }) {
   const location = useRouterState({ select: (s) => s.location })
   const activeRole = location.pathname === "/users" ? new URLSearchParams(location.searchStr).get("role") : null
 
-  const counts = { users: overview?.totals.total_users }
+  const can = useCan()
+  const { roles, labelOf } = useRoleDirectory()
+  const nav = PRIMARY_NAV.filter((item) => !item.permission || can(item.permission))
+  const counts = { users: overview?.totals.total_users, roles: roles.length || undefined }
   const target = useSalesTarget()
   const targetLabel = t.shell.salesTargetRail(target.percent, target.revenueLabel, target.targetLabel)
 
@@ -258,7 +272,7 @@ function SidebarRail({ className }: { className?: string }) {
 
       <nav className="mt-4 flex flex-1 flex-col items-center overflow-y-auto" aria-label={t.nav.main}>
         <ul className="flex flex-col items-center gap-0.5">
-          {PRIMARY_NAV.map((item) => {
+          {nav.map((item) => {
             const count = item.countKey ? counts[item.countKey] : undefined
             const name = t.nav[item.labelKey]
             const label = count !== undefined ? `${name} · ${count}` : name
@@ -278,23 +292,27 @@ function SidebarRail({ className }: { className?: string }) {
           })}
         </ul>
 
-        <span className="my-3 h-px w-6 bg-sidebar-border" aria-hidden />
-        <ul className="flex flex-col items-center gap-0.5" aria-label={t.savedViews.title}>
-          {SAVED_VIEWS.map((view) =>
-            railLink(
-              view.role,
-              t.savedViews[view.role],
-              <Link
-                to="/users"
-                search={{ role: view.role }}
-                aria-label={t.savedViews[view.role]}
-                className={cn(railItemClass, activeRole === view.role && navItemActiveClass)}
-              >
-                <view.icon className="size-4" />
-              </Link>,
-            ),
-          )}
-        </ul>
+        {can("users.view") && roles.length > 0 && (
+          <>
+            <span className="my-3 h-px w-6 bg-sidebar-border" aria-hidden />
+            <ul className="flex flex-col items-center gap-0.5" aria-label={t.savedViews.title}>
+              {roles.map((role) =>
+                railLink(
+                  role.key,
+                  `${labelOf(role.key)} · ${role.user_count}`,
+                  <Link
+                    to="/users"
+                    search={{ role: role.key }}
+                    aria-label={labelOf(role.key)}
+                    className={cn(railItemClass, activeRole === role.key && navItemActiveClass)}
+                  >
+                    <span className={cn("size-2.5 rounded-full", ROLE_COLOR_CLASS[role.color].dot)} />
+                  </Link>,
+                ),
+              )}
+            </ul>
+          </>
+        )}
       </nav>
 
       <RailTip label={targetLabel}>

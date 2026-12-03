@@ -9,6 +9,7 @@ import { formatDate } from "@/lib/format"
 import { LOCALES, useLocale, useT } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { meQuery } from "@/services/auth"
+import { useRoleDirectory } from "@/services/roles"
 
 const THEMES = [
   { value: "dark", labelKey: "dark", icon: MoonIcon },
@@ -21,6 +22,7 @@ export function SettingsPage() {
   const { theme, setTheme } = useTheme()
   const t = useT()
   const { locale, setLocale } = useLocale()
+  const { labelOf } = useRoleDirectory()
 
   return (
     <Page title={t.settings.title} icon={SettingsIcon}>
@@ -36,7 +38,7 @@ export function SettingsPage() {
                   <p className="truncate text-sm text-muted-foreground">{me.email}</p>
                 </div>
                 <div className="text-right">
-                  <Pill>{t.role[me.role]}</Pill>
+                  <Pill>{labelOf(me.role)}</Pill>
                   <p className="mt-1 text-xs text-muted-foreground">{t.settings.since(formatDate(me.created_at))}</p>
                 </div>
               </div>

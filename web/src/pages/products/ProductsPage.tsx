@@ -35,7 +35,7 @@ import { useSheetSearch } from "@/components/sheet/useSheetSearch"
 import { errorMessage } from "@/lib/api"
 import { formatNumber } from "@/lib/format"
 import { useT } from "@/lib/i18n"
-import { meQuery } from "@/services/auth"
+import { useCan } from "@/services/auth"
 import { productsQuery } from "@/services/products"
 import { DeleteProductDialog } from "./DeleteProductDialog"
 import { ProductFormDialog } from "./ProductFormDialog"
@@ -55,9 +55,10 @@ export function ProductsPage() {
   const sortLabels = t.products.sort
   const search = useSearch({ from: "/_app/products" })
   const navigate = useNavigate({ from: "/products" })
-  const { data: me } = useQuery(meQuery)
-  const canEdit = me?.role === "admin" || me?.role === "editor"
-  const canDelete = me?.role === "admin"
+  const can = useCan()
+  const canCreate = can("products.create")
+  const canEdit = can("products.update")
+  const canDelete = can("products.delete")
 
   const page = search.page ?? 1
   const sort = search.sort ?? "name"
@@ -70,7 +71,7 @@ export function ProductsPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [editing, setEditing] = useState<Product | null>(null)
   const [deleting, setDeleting] = useState<Product | null>(null)
-  const formOpen = canEdit && (Boolean(search.new) || editing !== null)
+  const formOpen = (canCreate && Boolean(search.new)) || (canEdit && editing !== null)
 
   const closeForm = (open: boolean) => {
     if (open) return
@@ -191,7 +192,7 @@ export function ProductsPage() {
               >
                 <DownloadIcon />
               </Button>
-              {canEdit && (
+              {canCreate && (
                 <>
                   <span className="mx-1 h-5 w-px bg-border" aria-hidden />
                   <Button variant="outline" className="rounded-full" onClick={() => setSearch({ new: true })}>
@@ -227,7 +228,7 @@ export function ProductsPage() {
           selectedId={selectedId}
           onRowClick={(p) => setSelectedId(p.id)}
           rowActions={
-            canEdit
+            canEdit || canDelete
               ? (p) => (
                   <DropdownMenu>
                     <DropdownMenuTrigger
@@ -236,9 +237,11 @@ export function ProductsPage() {
                       <EllipsisIcon />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-36">
-                      <DropdownMenuItem onClick={() => setEditing(p)}>
-                        <PencilIcon /> {t.common.edit}
-                      </DropdownMenuItem>
+                      {canEdit && (
+                        <DropdownMenuItem onClick={() => setEditing(p)}>
+                          <PencilIcon /> {t.common.edit}
+                        </DropdownMenuItem>
+                      )}
                       {canDelete && (
                         <DropdownMenuItem variant="destructive" onClick={() => setDeleting(p)}>
                           <Trash2Icon /> {t.common.delete}

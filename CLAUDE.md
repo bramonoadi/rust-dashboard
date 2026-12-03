@@ -23,8 +23,9 @@ Use **bun** for the frontend (pnpm is broken on this machine). No Docker; Postgr
 - Errors: return `AppError`; database/internal details are logged, never sent to the client.
 - Queries use runtime `sqlx::query_as` with `FromRow` (no compile-time macros, so no DB needed to build).
 - New table → new file in `migrations/` (`000N_name.sql`). Never edit an applied migration.
-- Protected handlers take `CurrentUser`; admin-only ones call `current.require_admin()?`,
-  day-to-day edits (orders) call `current.require_editor()?` (admin or editor).
+- Protected handlers take `CurrentUser` and call `current.require(permissions::X)?`. Roles live in the
+  `roles` table (dynamic); the permission catalogue is code in `src/roles/permissions.rs` (`module.action`).
+  A new permission = add it to `CATALOGUE` + the dictionaries (`roles.actions`/`modules`). `admin` always has all.
 - Sort columns are matched against a fixed list; never interpolate user input into SQL.
 
 - Routes live in `src/lib.rs` (`router`); `main.rs` only boots. New endpoints get a test in `tests/`.
@@ -34,6 +35,8 @@ Use **bun** for the frontend (pnpm is broken on this machine). No Docker; Postgr
   `bg-primary`, `bg-sidebar`, `text-success`…). No hex values in components.
 - Data fetching: TanStack Query via `web/src/services/*`; never fetch in `useEffect`.
 - A page = `<Page title icon actions>` + content; lists use `DataSheet` (+ `PanelTabs`).
+- Hide actions the user may not do with `useCan()("module.action")` from `services/auth`; role names
+  and colours come from `useRoleDirectory()`.
 - Forms: react-hook-form + zod; field errors under the field, server errors as `toast.error`.
 - Base UI triggers use `render={<Button …/>}` (not `asChild`).
 - UI text goes through `useT()` from `@/lib/i18n` (`en.ts` + `id.ts`, same shape); never hard-code

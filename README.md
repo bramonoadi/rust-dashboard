@@ -31,11 +31,15 @@ Sudah termasuk:
   grafik pendapatan 30 hari, alur status pesanan, stok menipis, produk terlaris, tabel pesanan terbaru
 - Halaman **Orders**: daftar pesanan (cari #nomor/pelanggan, filter status, sort, paginasi, CSV),
   dialog detail berisi item, dan tombol ubah status (Pending → Processing → Shipped → Delivered,
-  atau Cancelled sebelum dikirim) untuk admin & editor
+  atau Cancelled sebelum dikirim) untuk role dengan izin `orders.update`
 - Halaman **Products**: katalog (cari nama/SKU, filter stok habis/menipis/aman, sort termasuk terjual
-  30 hari, CSV), tambah/edit untuk admin & editor, hapus untuk admin (ditolak jika produk pernah dipesan)
+  30 hari, CSV), tambah/edit/hapus sesuai izin role (hapus ditolak jika produk pernah dipesan)
 - Sidebar: kartu **Sales target** (pendapatan 30 hari vs `SALES_TARGET_30D`) dan jumlah pesanan pending
 - Halaman **Users**: CRUD lengkap, cari, filter role, sort, paginasi, ekspor CSV, dialog tambah/edit/hapus
+- Halaman **Roles**: role & permission dinamis (tersimpan di database). Buat/ubah/duplikat/hapus role,
+  matriks izin per modul (Lihat/Buat/Ubah/Hapus/Kelola), daftar anggota + pindah role, tambah anggota,
+  dan tabel perbandingan semua role. Role bawaan: Admin (selalu semua izin), Editor, Viewer.
+  Menu dan tombol menyesuaikan izin user yang login
 - Halaman **Settings**: profil dan pilihan tema
 - Notifikasi di top bar (pesanan baru, stok habis/menipis) dan pilihan bahasa **English / Indonesia**
   (ikon bendera; teks, angka, tanggal, dan mata uang ikut bahasa; tersimpan di browser)
@@ -122,13 +126,14 @@ src/
   users/               # model + handler CRUD
   orders/              # daftar, detail, ubah status pesanan
   products/            # katalog produk (CRUD)
+  roles/               # role dinamis + katalog permission (permissions.rs)
   overview.rs          # ringkasan user (sidebar, kuota seats)
   commerce.rs          # ringkasan toko untuk halaman Home
   seed.rs              # admin pertama + data demo
   static_files.rs      # sajikan web/dist (SPA fallback)
 tests/api.rs           # test integrasi API
 web/src/
-  config/app.ts        # nama aplikasi, menu sidebar, saved views  ← ubah ini dulu
+  config/app.ts        # nama aplikasi, menu sidebar (+ izin per menu)  ← ubah ini dulu
   index.css            # token tema (warna, radius) gelap & terang
   lib/api.ts           # fetch wrapper
   lib/i18n/            # kamus en.ts / id.ts + provider useT()
@@ -137,7 +142,7 @@ web/src/
   components/sheet/    # DataSheet (tabel ala spreadsheet), PanelTabs
   components/common/   # NameAvatar, Pill, kolom tabel user
   components/ui/       # komponen shadcn/ui
-  pages/               # halaman (Login, Overview, Users, Settings)
+  pages/               # halaman (Login, Overview, Orders, Products, Users, Roles, Settings)
   router.tsx           # route + proteksi login
   test/                # setup Vitest + helper test
 ```
@@ -147,7 +152,8 @@ web/src/
 1. Salin folder ini, lalu ganti `name` di `Cargo.toml` dan `APP_NAME` di `web/src/config/app.ts` (target penjualan di `SALES_TARGET_30D`).
 2. Buat database baru dan sesuaikan `.env`.
 3. Tambah modul baru dengan pola yang sama dengan `users`:
-   migrasi di `migrations/`, handler di `src/<modul>/`, route di `main.rs`,
+   migrasi di `migrations/`, handler di `src/<modul>/`, route di `src/lib.rs`, izin baru di
+   `src/roles/permissions.rs` (cek dengan `current.require(...)`),
    service di `web/src/services/`, halaman di `web/src/pages/` memakai `Page` + `DataSheet`,
    dan link di `PRIMARY_NAV`. Tambahkan test API-nya di `tests/` dengan pola yang sama.
 
@@ -157,16 +163,22 @@ web/src/
 |---|---|---|
 | POST | `/api/auth/login` | `{ email, password }` → set cookie session |
 | POST | `/api/auth/logout` | hapus session |
-| GET | `/api/auth/me` | user yang sedang login |
+| GET | `/api/auth/me` | user yang sedang login + daftar `permissions` |
 | GET | `/api/overview` | ringkasan user (dipakai sidebar) |
 | GET | `/api/commerce/overview` | ringkasan toko untuk Home (jumlah uang dalam sen) |
 | GET | `/api/users?q=&role=&page=&per_page=&sort=&dir=` | daftar user |
-| POST | `/api/users` | tambah user (admin) |
-| GET/PUT/DELETE | `/api/users/{id}` | detail / ubah / hapus (admin) |
+| POST | `/api/users` | tambah user (`users.create`) |
+| GET/PUT/DELETE | `/api/users/{id}` | detail / ubah (`users.update`) / hapus (`users.delete`) |
+| PATCH | `/api/users/{id}/role` | `{ role }` pindah role (`users.update`, bukan diri sendiri) |
+| GET | `/api/permissions` | katalog izin per modul |
+| GET | `/api/roles?q=` | daftar role + jumlah user (`roles.view`) |
+| POST | `/api/roles` | `{ name, description, color, permissions }` buat role (`roles.manage`) |
+| GET/PUT | `/api/roles/{id}` | detail / ubah role (`roles.manage`) |
+| DELETE | `/api/roles/{id}?reassign_to=` | hapus role custom; user dipindah ke `reassign_to` (wajib jika ada user) |
 | GET | `/api/orders?q=&status=&page=&per_page=&sort=&dir=` | daftar pesanan |
 | GET | `/api/orders/{id}` | detail pesanan + item + status berikutnya yang boleh |
-| PATCH | `/api/orders/{id}/status` | `{ status }` ubah status (admin, editor) |
+| PATCH | `/api/orders/{id}/status` | `{ status }` ubah status (`orders.update`) |
 | GET | `/api/products?q=&stock=out\|low\|in&page=&per_page=&sort=&dir=` | daftar produk + terjual 30 hari |
-| POST | `/api/products` | tambah produk (admin, editor); harga dalam sen |
-| GET/PUT/DELETE | `/api/products/{id}` | detail / ubah (admin, editor) / hapus (admin) |
+| POST | `/api/products` | tambah produk (`products.create`); harga dalam sen |
+| GET/PUT/DELETE | `/api/products/{id}` | detail / ubah (`products.update`) / hapus (`products.delete`) |
 | GET | `/api/health` | cek server |
