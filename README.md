@@ -4,10 +4,29 @@ Template awal untuk dashboard proyek apapun : **Rust (Axum + SQLx) + PostgreSQL*
 **React + Vite + TypeScript + Tailwind CSS v4 + shadcn/ui** di frontend. Layout mengikuti desain
 app shell gelap: sidebar, top bar dengan pencarian ⌘K, panel terpisah, dan kartu tabel ala spreadsheet.
 
+![Home — mode gelap](docs/screenshots/home-dark.webp)
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/home-light.webp" alt="Home — mode terang"></td>
+    <td><img src="docs/screenshots/orders.webp" alt="Halaman Orders"></td>
+  </tr>
+  <tr>
+    <td align="center">Home, mode terang</td>
+    <td align="center">Orders</td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/screenshots/order-detail.webp" alt="Dialog detail pesanan dengan tombol ubah status"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">Detail pesanan dan ubah status</td>
+  </tr>
+</table>
+
 Sudah termasuk:
 
 - Login/logout (password argon2, session cookie HttpOnly, token disimpan sebagai hash SHA-256)
-- Layout dashboard: sidebar (bisa disembunyikan, jadi drawer di mobile), top bar, mode gelap/terang/sistem
+- Layout dashboard: sidebar (bisa diciutkan jadi rail ikon, jadi drawer di mobile), top bar, mode gelap/terang/sistem
 - Halaman **Home** (contoh e-commerce): pendapatan, pesanan, rata-rata nilai pesanan, pelanggan,
   grafik pendapatan 30 hari, alur status pesanan, stok menipis, produk terlaris, tabel pesanan terbaru
 - Halaman **Orders**: daftar pesanan (cari #nomor/pelanggan, filter status, sort, paginasi, CSV),
@@ -90,6 +109,7 @@ Binary sudah berisi frontend. Di belakang HTTPS, set `COOKIE_SECURE=true`.
 ## Struktur
 
 ```
+docs/screenshots/      # gambar untuk README
 migrations/            # migrasi SQL (sqlx), jalan otomatis saat start
 src/
   main.rs              # startup: env, database, migrasi, seed, listen
