@@ -1,4 +1,13 @@
-import { HomeIcon, PackageIcon, SettingsIcon, ShieldCheckIcon, ShoppingCartIcon, UsersIcon } from "lucide-react"
+import {
+  HomeIcon,
+  KeyRoundIcon,
+  PackageIcon,
+  SettingsIcon,
+  ShieldCheckIcon,
+  ShoppingCartIcon,
+  StoreIcon,
+  UsersIcon,
+} from "lucide-react"
 
 import type { LucideIcon } from "lucide-react"
 import type { Permission } from "@/types/api"
@@ -24,12 +33,39 @@ export interface NavLink {
   permission?: Permission
 }
 
-export const PRIMARY_NAV: NavLink[] = [
+/** A collapsible section of the sidebar; hidden when the user may see none of its links. */
+export interface NavGroup {
+  /** Stable id, used to remember whether the group is open. */
+  id: string
+  labelKey: keyof Messages["nav"]
+  icon: LucideIcon
+  children: NavLink[]
+}
+
+export type NavEntry = NavLink | NavGroup
+
+export const isNavGroup = (entry: NavEntry): entry is NavGroup => "children" in entry
+
+export const PRIMARY_NAV: NavEntry[] = [
   { labelKey: "home", to: "/", icon: HomeIcon, exact: true, permission: "dashboard.view" },
-  { labelKey: "orders", to: "/orders", icon: ShoppingCartIcon, permission: "orders.view" },
-  { labelKey: "products", to: "/products", icon: PackageIcon, permission: "products.view" },
-  { labelKey: "users", to: "/users", icon: UsersIcon, countKey: "users", permission: "users.view" },
-  { labelKey: "roles", to: "/roles", icon: ShieldCheckIcon, countKey: "roles", permission: "roles.view" },
+  {
+    id: "store",
+    labelKey: "store",
+    icon: StoreIcon,
+    children: [
+      { labelKey: "orders", to: "/orders", icon: ShoppingCartIcon, permission: "orders.view" },
+      { labelKey: "products", to: "/products", icon: PackageIcon, permission: "products.view" },
+    ],
+  },
+  {
+    id: "access",
+    labelKey: "access",
+    icon: KeyRoundIcon,
+    children: [
+      { labelKey: "users", to: "/users", icon: UsersIcon, countKey: "users", permission: "users.view" },
+      { labelKey: "roles", to: "/roles", icon: ShieldCheckIcon, countKey: "roles", permission: "roles.view" },
+    ],
+  },
   { labelKey: "settings", to: "/settings", icon: SettingsIcon },
 ]
 

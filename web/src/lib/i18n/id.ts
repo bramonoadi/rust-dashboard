@@ -25,6 +25,8 @@ export const id: Messages = {
     users: "Pengguna",
     roles: "Peran",
     settings: "Pengaturan",
+    store: "Toko",
+    access: "Akses",
     main: "Utama",
   },
   savedViews: {

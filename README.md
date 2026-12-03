@@ -26,7 +26,7 @@ app shell gelap: sidebar, top bar dengan pencarian ⌘K, panel terpisah, dan kar
 Sudah termasuk:
 
 - Login/logout (password argon2, session cookie HttpOnly, token disimpan sebagai hash SHA-256)
-- Layout dashboard: sidebar (bisa diciutkan jadi rail ikon, jadi drawer di mobile), top bar, mode gelap/terang/sistem
+- Layout dashboard: sidebar dengan grup menu dropdown (Toko, Akses; status buka/tutup diingat), bisa diciutkan jadi rail ikon (grup jadi menu flyout), jadi drawer di mobile, top bar, mode gelap/terang/sistem
 - Halaman **Home** (contoh e-commerce): pendapatan, pesanan, rata-rata nilai pesanan, pelanggan,
   grafik pendapatan 30 hari, alur status pesanan, stok menipis, produk terlaris, tabel pesanan terbaru
 - Halaman **Orders**: daftar pesanan (cari #nomor/pelanggan, filter status, sort, paginasi, CSV),
@@ -155,7 +155,8 @@ web/src/
    migrasi di `migrations/`, handler di `src/<modul>/`, route di `src/lib.rs`, izin baru di
    `src/roles/permissions.rs` (cek dengan `current.require(...)`),
    service di `web/src/services/`, halaman di `web/src/pages/` memakai `Page` + `DataSheet`,
-   dan link di `PRIMARY_NAV`. Tambahkan test API-nya di `tests/` dengan pola yang sama.
+   dan link di `PRIMARY_NAV` (link biasa, atau masukkan ke `children` sebuah grup agar jadi
+   menu dropdown seperti Toko / Akses). Tambahkan test API-nya di `tests/` dengan pola yang sama.
 
 ## API
 

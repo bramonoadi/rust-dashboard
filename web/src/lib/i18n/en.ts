@@ -25,6 +25,8 @@ export const en = {
     users: "Users",
     roles: "Roles",
     settings: "Settings",
+    store: "Store",
+    access: "Access",
     main: "Main",
   },
   savedViews: {

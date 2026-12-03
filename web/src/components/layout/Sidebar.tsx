@@ -28,15 +28,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { NameAvatar } from "@/components/common/NameAvatar"
-import { APP_NAME, PRIMARY_NAV } from "@/config/app"
+import { APP_NAME } from "@/config/app"
 import { errorMessage } from "@/lib/api"
 import { useT } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { meQuery, useCan, useLogout } from "@/services/auth"
 import { ROLE_COLOR_CLASS, useRoleDirectory } from "@/services/roles"
 import { overviewQuery } from "@/services/overview"
+import { navItemActiveClass, navItemClass, railItemClass } from "./nav-classes"
+import { RailNav, RailTip, SidebarNav } from "./SidebarNav"
 import { UsageCard } from "./UsageCard"
 import { useSalesTarget } from "./useSalesTarget"
 import { focusGlobalSearch, useSidebar } from "./sidebar-context"
@@ -44,25 +45,8 @@ import { focusGlobalSearch, useSidebar } from "./sidebar-context"
 import type { ReactElement } from "react"
 import type { User } from "@/types/api"
 
-const navItemClass =
-  "flex h-9 items-center gap-3 rounded-lg px-2.5 text-sm text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-const navItemActiveClass = "bg-sidebar-accent text-sidebar-accent-foreground"
-
-const railItemClass =
-  "flex size-9 items-center justify-center rounded-lg text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-
 function SectionLabel({ children }: { children: string }) {
   return <h2 className="mt-6 mb-1 px-2.5 text-xs font-medium text-muted-foreground">{children}</h2>
-}
-
-/** In the icon rail every control is an icon; its name shows in a tooltip on the right. */
-function RailTip({ label, children }: { label: string; children: ReactElement }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger render={children} />
-      <TooltipContent side="right">{label}</TooltipContent>
-    </Tooltip>
-  )
 }
 
 interface SidebarProps {
@@ -88,7 +72,6 @@ function SidebarFull({ className }: { className?: string }) {
 
   const can = useCan()
   const { roles, labelOf } = useRoleDirectory()
-  const nav = PRIMARY_NAV.filter((item) => !item.permission || can(item.permission))
   const counts = { users: overview?.totals.total_users, roles: roles.length || undefined }
   const closeMobile = () => setMobileOpen(false)
 
@@ -139,28 +122,7 @@ function SidebarFull({ className }: { className?: string }) {
       </div>
 
       <nav className="-mx-1 mt-4 flex-1 overflow-y-auto px-1" aria-label={t.nav.main}>
-        <ul className="space-y-0.5">
-          {nav.map((item) => {
-            const count = item.countKey ? counts[item.countKey] : undefined
-            return (
-              <li key={item.to}>
-                <Link
-                  to={item.to}
-                  activeOptions={{ exact: item.exact ?? false, includeSearch: false }}
-                  className={navItemClass}
-                  activeProps={{ className: navItemActiveClass }}
-                  onClick={closeMobile}
-                >
-                  <item.icon className="size-4 text-muted-foreground" />
-                  {t.nav[item.labelKey]}
-                  {count !== undefined && (
-                    <span className="ml-auto text-xs text-muted-foreground tabular-nums">{count}</span>
-                  )}
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
+        <SidebarNav counts={counts} onNavigate={closeMobile} />
 
         {can("users.view") && roles.length > 0 && (
           <>
@@ -219,7 +181,6 @@ function SidebarRail({ className }: { className?: string }) {
 
   const can = useCan()
   const { roles, labelOf } = useRoleDirectory()
-  const nav = PRIMARY_NAV.filter((item) => !item.permission || can(item.permission))
   const counts = { users: overview?.totals.total_users, roles: roles.length || undefined }
   const target = useSalesTarget()
   const targetLabel = t.shell.salesTargetRail(target.percent, target.revenueLabel, target.targetLabel)
@@ -271,26 +232,7 @@ function SidebarRail({ className }: { className?: string }) {
       </div>
 
       <nav className="mt-4 flex flex-1 flex-col items-center overflow-y-auto" aria-label={t.nav.main}>
-        <ul className="flex flex-col items-center gap-0.5">
-          {nav.map((item) => {
-            const count = item.countKey ? counts[item.countKey] : undefined
-            const name = t.nav[item.labelKey]
-            const label = count !== undefined ? `${name} · ${count}` : name
-            return railLink(
-              item.to,
-              label,
-              <Link
-                to={item.to}
-                aria-label={name}
-                activeOptions={{ exact: item.exact ?? false, includeSearch: false }}
-                className={railItemClass}
-                activeProps={{ className: navItemActiveClass }}
-              >
-                <item.icon className="size-4" />
-              </Link>,
-            )
-          })}
-        </ul>
+        <RailNav counts={counts} />
 
         {can("users.view") && roles.length > 0 && (
           <>
