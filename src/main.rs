@@ -1,23 +1,8 @@
-mod auth;
-mod config;
-mod error;
-mod overview;
-mod seed;
-mod state;
-mod static_files;
-mod users;
-
 use std::{sync::Arc, time::Duration};
 
-use axum::{
-    Router,
-    routing::{get, post},
-};
+use rust_dashboard::{config::Config, router, seed, spawn_session_cleanup, state::AppState};
 use sqlx::postgres::PgPoolOptions;
-use tower_http::trace::TraceLayer;
 use tracing_subscriber::EnvFilter;
-
-use crate::{config::Config, state::AppState};
 
 #[tokio::main]
 async fn main() {
@@ -67,42 +52,6 @@ async fn run() -> Result<(), String> {
         .with_graceful_shutdown(shutdown_signal())
         .await
         .map_err(|e| format!("server error: {e}"))
-}
-
-fn router(state: AppState) -> Router {
-    let api = Router::new()
-        .route("/auth/login", post(auth::handlers::login))
-        .route("/auth/logout", post(auth::handlers::logout))
-        .route("/auth/me", get(auth::handlers::me))
-        .route("/overview", get(overview::overview))
-        .route("/users", get(users::handlers::list).post(users::handlers::create))
-        .route(
-            "/users/{id}",
-            get(users::handlers::get)
-                .put(users::handlers::update)
-                .delete(users::handlers::delete),
-        )
-        .route("/health", get(|| async { "ok" }));
-
-    Router::new()
-        .nest("/api", api)
-        .fallback(static_files::serve)
-        .layer(TraceLayer::new_for_http())
-        .with_state(state)
-}
-
-fn spawn_session_cleanup(state: AppState) {
-    tokio::spawn(async move {
-        let mut tick = tokio::time::interval(Duration::from_secs(60 * 60));
-        loop {
-            tick.tick().await;
-            match auth::session::purge_expired(&state).await {
-                Ok(n) if n > 0 => tracing::info!(removed = n, "purged expired sessions"),
-                Ok(_) => {}
-                Err(err) => tracing::warn!(error = %err, "session cleanup failed"),
-            }
-        }
-    });
 }
 
 async fn shutdown_signal() {

@@ -13,6 +13,8 @@ cd web && bun run dev          # Vite on :5173, proxies /api to :3000
 cd web && bun run build        # type-check + build to web/dist
 cd web && bun run lint         # oxlint
 cargo build --release          # binary with web/dist embedded
+cargo test                     # API integration tests (fresh DB per test via #[sqlx::test])
+cd web && bun run test         # Vitest + Testing Library (jsdom)
 ```
 Use **bun** for the frontend (pnpm is broken on this machine). No Docker; Postgres runs from Homebrew.
 
@@ -24,6 +26,8 @@ Use **bun** for the frontend (pnpm is broken on this machine). No Docker; Postgr
 - Protected handlers take `CurrentUser`; admin-only ones call `current.require_admin()?`.
 - Sort columns are matched against a fixed list; never interpolate user input into SQL.
 
+- Routes live in `src/lib.rs` (`router`); `main.rs` only boots. New endpoints get a test in `tests/`.
+
 ## Frontend rules
 - Colours, radius: only theme tokens from `web/src/index.css` (`bg-card`, `text-muted-foreground`,
   `bg-primary`, `bg-sidebar`, `text-success`…). No hex values in components.
@@ -33,6 +37,8 @@ Use **bun** for the frontend (pnpm is broken on this machine). No Docker; Postgr
 - Base UI triggers use `render={<Button …/>}` (not `asChild`).
 - List filters live in the URL (`validateSearch` with zod).
 - Imports: external, `@/…`, relative, then types. Named exports everywhere.
+- Tests: `*.test.ts(x)` next to the file; mock the API with `mockFetchJson`, routes with
+  `renderWithRouter` from `@/test/utils`. Names read "should … when …".
 
 ## Do not
 - Commit `.env`. Add packages without asking. Create new top-level folders without asking.

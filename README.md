@@ -43,6 +43,19 @@ cd web && bun run dev
 Saat pertama kali jalan dengan tabel `users` kosong, admin dibuat dari `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
 Dengan `SEED_DEMO=true`, ditambahkan juga 12 user contoh (password `demo-password`).
 
+## Test
+
+```bash
+cargo test                  # test integrasi API (butuh PostgreSQL)
+cd web && bun run test      # test unit & komponen (Vitest + Testing Library)
+```
+
+- `tests/api.rs`: setiap test `#[sqlx::test]` membuat database sementara dari `DATABASE_URL`
+  (dibaca dari `.env`), menjalankan migrasi, lalu menghapusnya. Data development tidak tersentuh.
+  User di `DATABASE_URL` harus boleh membuat database (`CREATEDB`).
+- Frontend: file `*.test.ts(x)` diletakkan di samping file yang diuji; helper bersama ada di
+  `web/src/test/` (`mockFetchJson`, `renderWithRouter`). `bun run test:watch` untuk mode watch.
+
 ## Build production
 
 ```bash
@@ -58,7 +71,8 @@ Binary sudah berisi frontend. Di belakang HTTPS, set `COOKIE_SECURE=true`.
 ```
 migrations/            # migrasi SQL (sqlx), jalan otomatis saat start
 src/
-  main.rs              # router, startup, pembersihan session
+  main.rs              # startup: env, database, migrasi, seed, listen
+  lib.rs               # router + modul (dipakai main.rs dan tests/)
   config.rs            # baca environment
   error.rs             # AppError + format { success, data, message }
   auth/                # login/logout/me, session, hash password
@@ -66,6 +80,7 @@ src/
   overview.rs          # data halaman Home
   seed.rs              # admin pertama + data demo
   static_files.rs      # sajikan web/dist (SPA fallback)
+tests/api.rs           # test integrasi API
 web/src/
   config/app.ts        # nama aplikasi, menu sidebar, saved views  ← ubah ini dulu
   index.css            # token tema (warna, radius) gelap & terang
@@ -77,6 +92,7 @@ web/src/
   components/ui/       # komponen shadcn/ui
   pages/               # halaman (Login, Overview, Users, Settings)
   router.tsx           # route + proteksi login
+  test/                # setup Vitest + helper test
 ```
 
 ## Memulai proyek baru dari template ini
@@ -86,7 +102,7 @@ web/src/
 3. Tambah modul baru dengan pola yang sama dengan `users`:
    migrasi di `migrations/`, handler di `src/<modul>/`, route di `main.rs`,
    service di `web/src/services/`, halaman di `web/src/pages/` memakai `Page` + `DataSheet`,
-   dan link di `PRIMARY_NAV`.
+   dan link di `PRIMARY_NAV`. Tambahkan test API-nya di `tests/` dengan pola yang sama.
 
 ## API
 
