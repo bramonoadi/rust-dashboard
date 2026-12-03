@@ -21,6 +21,12 @@ app shell gelap: sidebar, top bar dengan pencarian ⌘K, panel terpisah, dan kar
   <tr>
     <td colspan="2" align="center">Detail pesanan dan ubah status</td>
   </tr>
+  <tr>
+    <td colspan="2"><img src="docs/screenshots/roles.webp" alt="Halaman Roles dengan matriks izin"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">Roles: role dinamis dan matriks izin per modul</td>
+  </tr>
 </table>
 
 Sudah termasuk:
