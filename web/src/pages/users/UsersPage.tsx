@@ -118,17 +118,7 @@ export function UsersPage() {
   ]
 
   return (
-    <Page
-      title={t.users.title}
-      icon={UsersIcon}
-      actions={
-        isAdmin && (
-          <Button variant="outline" className="rounded-full" onClick={() => setSearch({ new: true })}>
-            <PlusIcon /> {t.users.newUser}
-          </Button>
-        )
-      }
-    >
+    <Page title={t.users.title} icon={UsersIcon}>
       <div className="flex min-w-0 flex-1 flex-col px-3 pb-3 sm:px-4 sm:pb-4">
         <PanelTabs tabs={tabs} activeId={search.role ?? "all"} />
 
@@ -201,6 +191,14 @@ export function UsersPage() {
               >
                 <DownloadIcon />
               </Button>
+              {isAdmin && (
+                <>
+                  <span className="mx-1 h-5 w-px bg-border" aria-hidden />
+                  <Button variant="outline" className="rounded-full" onClick={() => setSearch({ new: true })}>
+                    <PlusIcon /> {t.users.newUser}
+                  </Button>
+                </>
+              )}
             </>
           }
           toolbar={

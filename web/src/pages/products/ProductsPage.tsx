@@ -118,17 +118,7 @@ export function ProductsPage() {
   ]
 
   return (
-    <Page
-      title={t.products.title}
-      icon={PackageIcon}
-      actions={
-        canEdit && (
-          <Button variant="outline" className="rounded-full" onClick={() => setSearch({ new: true })}>
-            <PlusIcon /> {t.products.newProduct}
-          </Button>
-        )
-      }
-    >
+    <Page title={t.products.title} icon={PackageIcon}>
       <div className="flex min-w-0 flex-1 flex-col px-3 pb-3 sm:px-4 sm:pb-4">
         <PanelTabs tabs={tabs} activeId={search.stock ?? "all"} />
 
@@ -201,6 +191,14 @@ export function ProductsPage() {
               >
                 <DownloadIcon />
               </Button>
+              {canEdit && (
+                <>
+                  <span className="mx-1 h-5 w-px bg-border" aria-hidden />
+                  <Button variant="outline" className="rounded-full" onClick={() => setSearch({ new: true })}>
+                    <PlusIcon /> {t.products.newProduct}
+                  </Button>
+                </>
+              )}
             </>
           }
           toolbar={
