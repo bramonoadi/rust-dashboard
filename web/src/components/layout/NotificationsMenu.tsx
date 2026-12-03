@@ -13,6 +13,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { CURRENCY } from "@/config/app"
 import { formatRelativeTime } from "@/lib/format"
+import { useT } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { commerceOverviewQuery } from "@/services/commerce"
 import { buildNotifications, useNotificationReads } from "./notifications"
@@ -30,12 +31,13 @@ type Filter = "all" | "unread"
 
 /** The bell in the top bar: new orders and stock alerts in a dropdown. */
 export function NotificationsMenu() {
+  const t = useT()
   const navigate = useNavigate()
   const { data, isPending } = useQuery(commerceOverviewQuery)
   const { isRead, markRead } = useNotificationReads()
   const [filter, setFilter] = useState<Filter>("all")
 
-  const notifications = useMemo(() => (data ? buildNotifications(data, CURRENCY) : []), [data])
+  const notifications = useMemo(() => (data ? buildNotifications(data, CURRENCY, t) : []), [data, t])
   const unread = notifications.filter((n) => !isRead(n.id))
   const shown = filter === "unread" ? unread : notifications
 
@@ -53,7 +55,7 @@ export function NotificationsMenu() {
             variant="ghost"
             size="icon-sm"
             className="relative text-muted-foreground"
-            aria-label={unread.length > 0 ? `Notifications, ${unread.length} unread` : "Notifications"}
+            aria-label={unread.length > 0 ? t.notifications.unreadLabel(unread.length) : t.notifications.title}
           />
         }
       >
@@ -67,10 +69,10 @@ export function NotificationsMenu() {
 
       <DropdownMenuContent align="end" sideOffset={8} className="w-[min(380px,calc(100vw-1.5rem))] p-0">
         <div className="flex items-center gap-2 px-4 pt-3.5 pb-3">
-          <p className="text-sm font-semibold">Notifications</p>
+          <p className="text-sm font-semibold">{t.notifications.title}</p>
           {unread.length > 0 && (
             <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[11px] leading-none font-medium text-primary tabular-nums">
-              {unread.length} new
+              {t.notifications.newCount(unread.length)}
             </span>
           )}
           <button
@@ -80,11 +82,11 @@ export function NotificationsMenu() {
             className="ml-auto flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
           >
             <CheckCheckIcon className="size-3.5" />
-            Mark all read
+            {t.notifications.markAllRead}
           </button>
         </div>
 
-        <div className="flex gap-1 border-b px-4 pb-2.5" role="group" aria-label="Filter notifications">
+        <div className="flex gap-1 border-b px-4 pb-2.5" role="group" aria-label={t.notifications.filterLabel}>
           {(["all", "unread"] as const).map((value) => (
             <button
               key={value}
@@ -96,7 +98,7 @@ export function NotificationsMenu() {
                 filter === value ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {value === "all" ? "All" : `Unread${unread.length > 0 ? ` · ${unread.length}` : ""}`}
+              {value === "all" ? t.common.all : `${t.notifications.unread}${unread.length > 0 ? ` · ${unread.length}` : ""}`}
             </button>
           ))}
         </div>
@@ -117,8 +119,8 @@ export function NotificationsMenu() {
               <span className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
                 <CheckCheckIcon className="size-5" />
               </span>
-              <p className="text-sm font-medium">You're all caught up</p>
-              <p className="text-xs text-muted-foreground">New orders and stock alerts will show up here.</p>
+              <p className="text-sm font-medium">{t.notifications.caughtUp}</p>
+              <p className="text-xs text-muted-foreground">{t.notifications.caughtUpHint}</p>
             </div>
           ) : (
             shown.map((n) => <NotificationRow key={n.id} notification={n} read={isRead(n.id)} onOpen={open} />)
@@ -130,7 +132,7 @@ export function NotificationsMenu() {
             onClick={() => void navigate({ to: "/orders" })}
             className="justify-center gap-1.5 rounded-lg py-2 text-xs font-medium text-muted-foreground"
           >
-            View all orders
+            {t.notifications.viewAllOrders}
             <ArrowRightIcon className="size-3.5" />
           </DropdownMenuItem>
         </div>
@@ -146,6 +148,7 @@ interface NotificationRowProps {
 }
 
 function NotificationRow({ notification: n, read, onOpen }: NotificationRowProps) {
+  const t = useT()
   const { icon: Icon, className } = KIND_STYLE[n.kind]
   return (
     <DropdownMenuItem onClick={() => onOpen(n)} className="items-start gap-3 rounded-lg px-2.5 py-2.5">
@@ -158,10 +161,10 @@ function NotificationRow({ notification: n, read, onOpen }: NotificationRowProps
         </span>
         <span className="block truncate text-xs text-muted-foreground">{n.description}</span>
         <span className="mt-0.5 block text-[11px] text-muted-foreground/70">
-          {n.at ? formatRelativeTime(n.at) : "Needs attention"}
+          {n.at ? formatRelativeTime(n.at) : t.notifications.needsAttention}
         </span>
       </span>
-      {!read && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-label="Unread" />}
+      {!read && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-label={t.notifications.unreadDot} />}
     </DropdownMenuItem>
   )
 }

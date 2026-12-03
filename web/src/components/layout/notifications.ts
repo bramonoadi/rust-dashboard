@@ -2,6 +2,7 @@ import { useCallback, useState } from "react"
 
 import { formatMoney } from "@/lib/format"
 
+import type { Messages } from "@/lib/i18n/en"
 import type { CommerceOverview } from "@/types/api"
 
 export type NotificationKind = "order" | "out_of_stock" | "low_stock"
@@ -18,14 +19,14 @@ export interface AppNotification {
 }
 
 /** Notifications derived from the store overview: new orders and stock alerts. */
-export function buildNotifications(data: CommerceOverview, currency: string): AppNotification[] {
+export function buildNotifications(data: CommerceOverview, currency: string, t: Messages): AppNotification[] {
   const stock: AppNotification[] = data.low_stock.map((p) => {
     const out = p.stock <= 0
     return {
       id: `stock:${p.id}:${p.stock}`,
       kind: out ? "out_of_stock" : "low_stock",
-      title: out ? `${p.name} is out of stock` : `${p.name} is running low`,
-      description: out ? `${p.sku} · restock to keep selling` : `${p.sku} · ${p.stock} left`,
+      title: out ? t.notifications.outOfStock(p.name) : t.notifications.lowStock(p.name),
+      description: out ? t.notifications.outOfStockHint(p.sku) : t.notifications.lowStockHint(p.sku, p.stock),
       at: null,
       link: { to: "/products", search: { stock: out ? "out" : "low" } },
     }
@@ -33,7 +34,7 @@ export function buildNotifications(data: CommerceOverview, currency: string): Ap
   const orders: AppNotification[] = data.recent_orders.map((o) => ({
     id: `order:${o.id}`,
     kind: "order",
-    title: `New order #${o.number}`,
+    title: t.notifications.newOrder(o.number),
     description: `${o.customer_name} · ${formatMoney(o.total, currency)}`,
     at: o.created_at,
     link: { to: "/orders", search: { order: o.id } },

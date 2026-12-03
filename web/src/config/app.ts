@@ -1,7 +1,8 @@
 import { EyeIcon, HomeIcon, PackageIcon, PenLineIcon, SettingsIcon, ShieldIcon, ShoppingCartIcon, UsersIcon } from "lucide-react"
 
 import type { LucideIcon } from "lucide-react"
-import type { OrderStatus, Role, StockLevel } from "@/types/api"
+import type { Role } from "@/types/api"
+import type { Messages } from "@/lib/i18n/en"
 
 /** Change these when starting a new project from this template. */
 export const APP_NAME = "Dashboard"
@@ -11,7 +12,8 @@ export const CURRENCY = "IDR"
 export const SALES_TARGET_30D = 150_000_000
 
 export interface NavLink {
-  label: string
+  /** Key of the label in the `nav` dictionary. */
+  labelKey: keyof Messages["nav"]
   to: "/" | "/orders" | "/products" | "/users" | "/settings"
   icon: LucideIcon
   /** Exact match for the active state (needed for "/"). */
@@ -21,51 +23,24 @@ export interface NavLink {
 }
 
 export const PRIMARY_NAV: NavLink[] = [
-  { label: "Home", to: "/", icon: HomeIcon, exact: true },
-  { label: "Orders", to: "/orders", icon: ShoppingCartIcon },
-  { label: "Products", to: "/products", icon: PackageIcon },
-  { label: "Users", to: "/users", icon: UsersIcon, countKey: "users" },
-  { label: "Settings", to: "/settings", icon: SettingsIcon },
+  { labelKey: "home", to: "/", icon: HomeIcon, exact: true },
+  { labelKey: "orders", to: "/orders", icon: ShoppingCartIcon },
+  { labelKey: "products", to: "/products", icon: PackageIcon },
+  { labelKey: "users", to: "/users", icon: UsersIcon, countKey: "users" },
+  { labelKey: "settings", to: "/settings", icon: SettingsIcon },
 ]
 
 export interface SavedView {
-  label: string
   role: Role
   icon: LucideIcon
 }
 
-/** Shortcuts in the sidebar's "Saved views" section. */
+/** Shortcuts in the sidebar's "Saved views" section; labels come from `savedViews` in the dictionaries. */
 export const SAVED_VIEWS: SavedView[] = [
-  { label: "Admins", role: "admin", icon: ShieldIcon },
-  { label: "Editors", role: "editor", icon: PenLineIcon },
-  { label: "Viewers", role: "viewer", icon: EyeIcon },
+  { role: "admin", icon: ShieldIcon },
+  { role: "editor", icon: PenLineIcon },
+  { role: "viewer", icon: EyeIcon },
 ]
-
-export const ROLE_LABEL: Record<Role, string> = {
-  admin: "Admin",
-  editor: "Editor",
-  viewer: "Viewer",
-}
-
-export const STATUS_LABEL = {
-  active: "Active",
-  invited: "Invited",
-  suspended: "Suspended",
-} as const
-
-export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
-  pending: "Pending",
-  processing: "Processing",
-  shipped: "Shipped",
-  delivered: "Delivered",
-  cancelled: "Cancelled",
-}
 
 /** Same threshold as the API's LOW_STOCK_LEVEL. */
 export const LOW_STOCK_LEVEL = 10
-
-export const STOCK_LEVEL_LABEL: Record<StockLevel, string> = {
-  in: "In stock",
-  low: "Low stock",
-  out: "Out of stock",
-}

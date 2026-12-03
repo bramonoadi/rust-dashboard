@@ -2,10 +2,10 @@ import { AtSignIcon, CalendarIcon, CircleDotIcon, ShieldIcon, TypeIcon } from "l
 
 import { NameAvatar } from "./NameAvatar"
 import { Pill } from "./Pill"
-import { ROLE_LABEL, STATUS_LABEL } from "@/config/app"
 import { formatDate } from "@/lib/format"
 
 import type { SheetColumn } from "@/components/sheet/DataSheet"
+import type { Messages } from "@/lib/i18n/en"
 import type { User, UserStatus } from "@/types/api"
 
 const STATUS_DOT: Record<UserStatus, "success" | "warning" | "destructive"> = {
@@ -15,10 +15,11 @@ const STATUS_DOT: Record<UserStatus, "success" | "warning" | "destructive"> = {
 }
 
 /** Columns for a user list, shared by the Users page and the overview. */
-export const USER_COLUMNS: SheetColumn<User>[] = [
+export function userColumns(t: Messages): SheetColumn<User>[] {
+  return [
   {
     key: "name",
-    header: "Name",
+    header: t.users.columns.name,
     icon: TypeIcon,
     className: "min-w-48",
     cell: (u) => (
@@ -30,28 +31,29 @@ export const USER_COLUMNS: SheetColumn<User>[] = [
   },
   {
     key: "email",
-    header: "Email",
+    header: t.users.columns.email,
     icon: AtSignIcon,
     className: "min-w-56",
     cell: (u) => <span className="text-muted-foreground">{u.email}</span>,
   },
   {
     key: "role",
-    header: "Role",
+    header: t.users.columns.role,
     icon: ShieldIcon,
-    cell: (u) => <Pill>{ROLE_LABEL[u.role]}</Pill>,
+    cell: (u) => <Pill>{t.role[u.role]}</Pill>,
   },
   {
     key: "status",
-    header: "Status",
+    header: t.users.columns.status,
     icon: CircleDotIcon,
-    cell: (u) => <Pill dot={STATUS_DOT[u.status]}>{STATUS_LABEL[u.status]}</Pill>,
+    cell: (u) => <Pill dot={STATUS_DOT[u.status]}>{t.userStatus[u.status]}</Pill>,
   },
   {
     key: "created_at",
-    header: "Joined",
+    header: t.users.columns.joined,
     icon: CalendarIcon,
     className: "whitespace-nowrap",
     cell: (u) => <span className="text-muted-foreground tabular-nums">{formatDate(u.created_at)}</span>,
   },
 ]
+}

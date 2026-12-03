@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Loader2Icon } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { z } from "zod"
@@ -17,21 +17,22 @@ import {
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { FormField } from "@/components/common/FormField"
-import { ROLE_LABEL, STATUS_LABEL } from "@/config/app"
 import { errorMessage } from "@/lib/api"
+import { useT } from "@/lib/i18n"
 import { useCreateUser, useUpdateUser } from "@/services/users"
 
+import type { Messages } from "@/lib/i18n/en"
 import type { Role, User, UserStatus } from "@/types/api"
 
 const MIN_PASSWORD = 8
 
-function buildSchema(isEdit: boolean) {
+function buildSchema(isEdit: boolean, t: Messages["users"]["form"]) {
   return z.object({
-    name: z.string().trim().min(1, "Enter a name").max(120, "Use at most 120 characters"),
-    email: z.email("Enter a valid email address"),
+    name: z.string().trim().min(1, t.nameRequired).max(120, t.maxChars(120)),
+    email: z.email(t.invalidEmail),
     password: isEdit
-      ? z.string().refine((v) => v === "" || v.length >= MIN_PASSWORD, `Use at least ${MIN_PASSWORD} characters`)
-      : z.string().min(MIN_PASSWORD, `Use at least ${MIN_PASSWORD} characters`),
+      ? z.string().refine((v) => v === "" || v.length >= MIN_PASSWORD, t.minChars(MIN_PASSWORD))
+      : z.string().min(MIN_PASSWORD, t.minChars(MIN_PASSWORD)),
     role: z.enum(["admin", "editor", "viewer"]),
     status: z.enum(["active", "invited", "suspended"]),
   })
@@ -41,8 +42,8 @@ type FormValues = z.infer<ReturnType<typeof buildSchema>>
 
 const EMPTY: FormValues = { name: "", email: "", password: "", role: "viewer", status: "active" }
 
-const ROLE_ITEMS = Object.entries(ROLE_LABEL).map(([value, label]) => ({ value: value as Role, label }))
-const STATUS_ITEMS = Object.entries(STATUS_LABEL).map(([value, label]) => ({ value: value as UserStatus, label }))
+const ROLES: Role[] = ["admin", "editor", "viewer"]
+const STATUSES: UserStatus[] = ["active", "invited", "suspended"]
 
 interface UserFormDialogProps {
   open: boolean
@@ -56,6 +57,11 @@ export function UserFormDialog({ open, onOpenChange, user: userProp = null }: Us
   const [user, setUser] = useState(userProp)
   if (open && userProp !== user) setUser(userProp)
   const isEdit = user !== null
+  const t = useT()
+  const f = t.users.form
+  const schema = useMemo(() => buildSchema(isEdit, f), [isEdit, f])
+  const ROLE_ITEMS = ROLES.map((value) => ({ value, label: t.role[value] }))
+  const STATUS_ITEMS = STATUSES.map((value) => ({ value, label: t.userStatus[value] }))
   const createUser = useCreateUser()
   const updateUser = useUpdateUser()
   const saving = createUser.isPending || updateUser.isPending
@@ -66,7 +72,7 @@ export function UserFormDialog({ open, onOpenChange, user: userProp = null }: Us
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<FormValues>({ resolver: zodResolver(buildSchema(isEdit)), defaultValues: EMPTY })
+  } = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: EMPTY })
 
   // Load the chosen user's values each time the dialog opens.
   useEffect(() => {
@@ -79,7 +85,7 @@ export function UserFormDialog({ open, onOpenChange, user: userProp = null }: Us
     const input = { ...values, password: values.password || undefined }
     const options = {
       onSuccess: () => {
-        toast.success(isEdit ? "User updated" : "User created")
+        toast.success(isEdit ? f.updated : f.created)
         onOpenChange(false)
       },
       onError: (error: unknown) => toast.error(errorMessage(error)),
@@ -92,17 +98,17 @@ export function UserFormDialog({ open, onOpenChange, user: userProp = null }: Us
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit user" : "New user"}</DialogTitle>
+          <DialogTitle>{isEdit ? f.editTitle : f.newTitle}</DialogTitle>
           <DialogDescription>
-            {isEdit ? "Change this person's details or access." : "They can sign in with this email and password."}
+            {isEdit ? f.editDescription : f.newDescription}
           </DialogDescription>
         </DialogHeader>
 
         <form id="user-form" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-          <FormField id="name" label="Name" error={errors.name?.message}>
+          <FormField id="name" label={f.name} error={errors.name?.message}>
             <Input id="name" autoComplete="off" aria-invalid={errors.name ? true : undefined} {...register("name")} />
           </FormField>
-          <FormField id="email" label="Email" error={errors.email?.message}>
+          <FormField id="email" label={f.email} error={errors.email?.message}>
             <Input
               id="email"
               type="email"
@@ -113,8 +119,8 @@ export function UserFormDialog({ open, onOpenChange, user: userProp = null }: Us
           </FormField>
           <FormField
             id="password"
-            label={isEdit ? "New password" : "Password"}
-            hint={isEdit ? "Leave empty to keep the current password." : undefined}
+            label={isEdit ? f.newPassword : f.password}
+            hint={isEdit ? f.keepPassword : undefined}
             error={errors.password?.message}
           >
             <Input
@@ -127,7 +133,7 @@ export function UserFormDialog({ open, onOpenChange, user: userProp = null }: Us
           </FormField>
 
           <div className="grid grid-cols-2 gap-3">
-            <FormField id="role" label="Role">
+            <FormField id="role" label={f.role}>
               <Controller
                 control={control}
                 name="role"
@@ -147,7 +153,7 @@ export function UserFormDialog({ open, onOpenChange, user: userProp = null }: Us
                 )}
               />
             </FormField>
-            <FormField id="status" label="Status">
+            <FormField id="status" label={f.status}>
               <Controller
                 control={control}
                 name="status"
@@ -176,11 +182,11 @@ export function UserFormDialog({ open, onOpenChange, user: userProp = null }: Us
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
-            Cancel
+            {t.common.cancel}
           </Button>
           <Button type="submit" form="user-form" disabled={saving}>
             {saving && <Loader2Icon className="animate-spin" />}
-            {isEdit ? "Save changes" : "Create user"}
+            {isEdit ? t.common.saveChanges : f.create}
           </Button>
         </DialogFooter>
       </DialogContent>

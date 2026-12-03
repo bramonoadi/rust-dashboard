@@ -36,6 +36,8 @@ Use **bun** for the frontend (pnpm is broken on this machine). No Docker; Postgr
 - A page = `<Page title icon actions>` + content; lists use `DataSheet` (+ `PanelTabs`).
 - Forms: react-hook-form + zod; field errors under the field, server errors as `toast.error`.
 - Base UI triggers use `render={<Button …/>}` (not `asChild`).
+- UI text goes through `useT()` from `@/lib/i18n` (`en.ts` + `id.ts`, same shape); never hard-code
+  user-facing strings. Numbers/dates/money via `lib/format.ts`, which follows the chosen language.
 - List filters live in the URL (`validateSearch` with zod); list search boxes use `useSheetSearch`.
 - Imports: external, `@/…`, relative, then types. Named exports everywhere.
 - Tests: `*.test.ts(x)` next to the file; mock the API with `mockFetchJson`, routes with

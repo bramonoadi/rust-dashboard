@@ -1,33 +1,50 @@
-const dateFormatter = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" })
-const shortDateFormatter = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" })
-const numberFormatter = new Intl.NumberFormat()
-const percentFormatter = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" })
+let localeTag = "en-US"
+const cache = new Map<string, Intl.DateTimeFormat | Intl.NumberFormat | Intl.RelativeTimeFormat>()
+
+/** Called by the i18n provider; every formatter below follows this language. */
+export function setFormatLocale(tag: string): void {
+  localeTag = tag
+}
+
+function cached<T extends Intl.DateTimeFormat | Intl.NumberFormat | Intl.RelativeTimeFormat>(key: string, make: (tag: string) => T): T {
+  const id = `${localeTag}|${key}`
+  let formatter = cache.get(id)
+  if (!formatter) {
+    formatter = make(localeTag)
+    cache.set(id, formatter)
+  }
+  return formatter as T
+}
+
+const dateFormatter = () => cached("date", (tag) => new Intl.DateTimeFormat(tag, { day: "numeric", month: "short", year: "numeric" }))
+const shortDateFormatter = () => cached("short-date", (tag) => new Intl.DateTimeFormat(tag, { day: "numeric", month: "short" }))
+const numberFormatter = () => cached("number", (tag) => new Intl.NumberFormat(tag))
+const percentFormatter = () =>
+  cached("percent", (tag) => new Intl.NumberFormat(tag, { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" }))
 
 export function formatDate(iso: string): string {
-  return dateFormatter.format(new Date(iso))
+  return dateFormatter().format(new Date(iso))
 }
 
 export function formatShortDate(iso: string): string {
-  return shortDateFormatter.format(new Date(iso))
+  return shortDateFormatter().format(new Date(iso))
 }
 
 export function formatNumber(value: number): string {
-  return numberFormatter.format(value)
+  return numberFormatter().format(value)
 }
 
 /** Money from minor units (cents / sen), whole units only, e.g. "Rp 1.250.000". */
 export function formatMoney(minor: number, currency: string): string {
-  return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(minor / 100)
+  return cached(`money:${currency}`, (tag) => new Intl.NumberFormat(tag, { style: "currency", currency, maximumFractionDigits: 0 })).format(minor / 100)
 }
 
 /** Short money for chart axes, e.g. "Rp 12M". */
 export function formatMoneyCompact(minor: number, currency: string): string {
-  return new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency,
-    notation: "compact",
-    maximumFractionDigits: 1,
-  }).format(minor / 100)
+  return cached(
+    `money-compact:${currency}`,
+    (tag) => new Intl.NumberFormat(tag, { style: "currency", currency, notation: "compact", maximumFractionDigits: 1 }),
+  ).format(minor / 100)
 }
 
 /** Change from `previous` to `current` as a ratio (0.12 = +12%), or null when there is nothing to compare. */
@@ -36,7 +53,7 @@ export function changeRatio(current: number, previous: number): number | null {
 }
 
 export function formatPercentChange(ratio: number): string {
-  return percentFormatter.format(ratio)
+  return percentFormatter().format(ratio)
 }
 
 export function initials(name: string): string {
@@ -52,7 +69,7 @@ export function hashIndex(value: string, n: number): number {
   return Math.abs(hash) % n
 }
 
-const relativeFormatter = new Intl.RelativeTimeFormat(undefined, { numeric: "auto", style: "short" })
+const relativeFormatter = () => cached("relative", (tag) => new Intl.RelativeTimeFormat(tag, { numeric: "auto", style: "short" }))
 const RELATIVE_STEPS: [Intl.RelativeTimeFormatUnit, number][] = [
   ["second", 60],
   ["minute", 60],
@@ -67,8 +84,8 @@ const RELATIVE_STEPS: [Intl.RelativeTimeFormatUnit, number][] = [
 export function formatRelativeTime(iso: string, now: Date = new Date()): string {
   let value = (new Date(iso).getTime() - now.getTime()) / 1000
   for (const [unit, size] of RELATIVE_STEPS) {
-    if (Math.abs(value) < size) return relativeFormatter.format(Math.round(value), unit)
+    if (Math.abs(value) < size) return relativeFormatter().format(Math.round(value), unit)
     value /= size
   }
-  return relativeFormatter.format(Math.round(value), "year")
+  return relativeFormatter().format(Math.round(value), "year")
 }

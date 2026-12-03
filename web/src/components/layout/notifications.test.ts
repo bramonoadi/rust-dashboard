@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import { en } from "@/lib/i18n/en"
 import { buildNotifications } from "./notifications"
 
 import type { CommerceOverview } from "@/types/api"
@@ -44,6 +45,7 @@ describe("buildNotifications", () => {
         ],
       }),
       "IDR",
+      en,
     )
 
     expect(list.map((n) => n.kind)).toEqual(["out_of_stock", "order", "low_stock"])
@@ -53,7 +55,7 @@ describe("buildNotifications", () => {
 
   it("should give a stock alert a new id when the stock changes", () => {
     const at = (stock: number) =>
-      buildNotifications(overview({ low_stock: [{ id: "p1", name: "Tote", sku: "T", stock }] }), "IDR")[0].id
+      buildNotifications(overview({ low_stock: [{ id: "p1", name: "Tote", sku: "T", stock }] }), "IDR", en)[0].id
 
     expect(at(6)).not.toBe(at(5))
   })

@@ -8,22 +8,14 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { NameAvatar } from "@/components/common/NameAvatar"
 import { Pill } from "@/components/common/Pill"
 import { ORDER_STATUS_DOT } from "@/components/common/order-columns"
-import { CURRENCY, ORDER_STATUS_LABEL } from "@/config/app"
+import { CURRENCY } from "@/config/app"
 import { errorMessage } from "@/lib/api"
 import { formatDate, formatMoney, formatNumber } from "@/lib/format"
+import { useT } from "@/lib/i18n"
 import { meQuery } from "@/services/auth"
 import { orderQuery, useUpdateOrderStatus } from "@/services/orders"
 
 import type { OrderStatus } from "@/types/api"
-
-/** Wording of the button that moves an order to each status. */
-const ACTION_LABEL: Record<OrderStatus, string> = {
-  pending: "Mark pending",
-  processing: "Start processing",
-  shipped: "Mark shipped",
-  delivered: "Mark delivered",
-  cancelled: "Cancel order",
-}
 
 interface OrderDetailDialogProps {
   orderId: string | null
@@ -31,6 +23,7 @@ interface OrderDetailDialogProps {
 }
 
 export function OrderDetailDialog({ orderId, onOpenChange }: OrderDetailDialogProps) {
+  const t = useT()
   const { data: me } = useQuery(meQuery)
   const { data: order, isPending, isError, error } = useQuery({ ...orderQuery(orderId ?? ""), enabled: orderId !== null })
   const updateStatus = useUpdateOrderStatus()
@@ -41,7 +34,7 @@ export function OrderDetailDialog({ orderId, onOpenChange }: OrderDetailDialogPr
     updateStatus.mutate(
       { id: order.id, status },
       {
-        onSuccess: (updated) => toast.success(`Order #${updated.number} is now ${ORDER_STATUS_LABEL[status].toLowerCase()}`),
+        onSuccess: (updated) => toast.success(t.orders.moved(updated.number, t.orderStatus[status])),
         onError: (err) => toast.error(errorMessage(err)),
       },
     )
@@ -52,14 +45,14 @@ export function OrderDetailDialog({ orderId, onOpenChange }: OrderDetailDialogPr
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            {order ? `Order #${order.number}` : "Order"}
-            {order && <Pill dot={ORDER_STATUS_DOT[order.status]}>{ORDER_STATUS_LABEL[order.status]}</Pill>}
+            {order ? t.orders.orderNumber(order.number) : t.orders.order}
+            {order && <Pill dot={ORDER_STATUS_DOT[order.status]}>{t.orderStatus[order.status]}</Pill>}
           </DialogTitle>
-          <DialogDescription>{order ? `Placed ${formatDate(order.created_at)}` : "Loading order…"}</DialogDescription>
+          <DialogDescription>{order ? t.orders.placed(formatDate(order.created_at)) : t.orders.loadingOrder}</DialogDescription>
         </DialogHeader>
 
         {isError ? (
-          <p className="text-sm text-destructive">Could not load this order: {errorMessage(error)}</p>
+          <p className="text-sm text-destructive">{t.orders.detailError(errorMessage(error))}</p>
         ) : isPending || !order ? (
           <div className="space-y-3">
             <Skeleton className="h-12 w-full" />
@@ -84,9 +77,9 @@ export function OrderDetailDialog({ orderId, onOpenChange }: OrderDetailDialogPr
               <table className="w-full text-sm">
                 <thead className="bg-muted/40 text-xs text-muted-foreground">
                   <tr>
-                    <th className="px-3 py-2 text-left font-medium">Product</th>
-                    <th className="px-3 py-2 text-right font-medium">Qty</th>
-                    <th className="px-3 py-2 text-right font-medium">Subtotal</th>
+                    <th className="px-3 py-2 text-left font-medium">{t.orders.product}</th>
+                    <th className="px-3 py-2 text-right font-medium">{t.orders.qty}</th>
+                    <th className="px-3 py-2 text-right font-medium">{t.orders.subtotal}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -95,7 +88,7 @@ export function OrderDetailDialog({ orderId, onOpenChange }: OrderDetailDialogPr
                       <td className="px-3 py-2">
                         <span className="block">{item.name}</span>
                         <span className="block text-xs text-muted-foreground">
-                          {item.sku} · {formatMoney(item.unit_price, CURRENCY)} each
+                          {t.orders.each(item.sku, formatMoney(item.unit_price, CURRENCY))}
                         </span>
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums">{formatNumber(item.quantity)}</td>
@@ -106,7 +99,7 @@ export function OrderDetailDialog({ orderId, onOpenChange }: OrderDetailDialogPr
                 <tfoot>
                   <tr className="border-t font-medium">
                     <td className="px-3 py-2" colSpan={2}>
-                      Total
+                      {t.orders.total}
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">{formatMoney(order.total, CURRENCY)}</td>
                   </tr>
@@ -129,7 +122,7 @@ export function OrderDetailDialog({ orderId, onOpenChange }: OrderDetailDialogPr
                 {updateStatus.isPending && updateStatus.variables?.status === status && (
                   <Loader2Icon className="animate-spin" />
                 )}
-                {ACTION_LABEL[status]}
+                {t.orders.action[status]}
               </Button>
             ))}
           </DialogFooter>

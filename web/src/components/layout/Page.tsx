@@ -6,7 +6,9 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { NameAvatar } from "@/components/common/NameAvatar"
+import { useT } from "@/lib/i18n"
 import { overviewQuery } from "@/services/overview"
+import { LanguageMenu } from "./LanguageMenu"
 import { NotificationsMenu } from "./NotificationsMenu"
 import { GLOBAL_SEARCH_ID, useSidebar } from "./sidebar-context"
 
@@ -35,6 +37,7 @@ export function Page({ title, icon: Icon, actions, children }: PageProps) {
         </div>
 
         <div className="ml-auto flex items-center gap-2 md:ml-0">
+          <LanguageMenu />
           <NotificationsMenu />
           <RecentPeople />
           {actions}
@@ -46,13 +49,14 @@ export function Page({ title, icon: Icon, actions, children }: PageProps) {
 }
 
 function SidebarButtons() {
+  const t = useT()
   const { setMobileOpen } = useSidebar()
   return (
     <Button
         variant="ghost"
         size="icon-sm"
         className="text-muted-foreground lg:hidden"
-        aria-label="Open navigation"
+        aria-label={t.shell.openNavigation}
         onClick={() => setMobileOpen(true)}
       >
         <MenuIcon />
@@ -61,6 +65,7 @@ function SidebarButtons() {
 }
 
 function GlobalSearch() {
+  const t = useT()
   const navigate = useNavigate()
   const [value, setValue] = useState("")
 
@@ -75,13 +80,13 @@ function GlobalSearch() {
     >
       <SearchIcon className="size-4 text-muted-foreground" />
       <label htmlFor={GLOBAL_SEARCH_ID} className="sr-only">
-        Search users
+        {t.shell.searchUsers}
       </label>
       <input
         id={GLOBAL_SEARCH_ID}
         value={value}
         onChange={(event) => setValue(event.target.value)}
-        placeholder="Search users"
+        placeholder={t.shell.searchUsers}
         className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
       />
       <kbd className="text-xs text-muted-foreground">⌘K</kbd>

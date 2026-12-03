@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useT } from "@/lib/i18n"
 
 import type { LucideIcon } from "lucide-react"
 import type { ReactNode } from "react"
@@ -58,11 +59,12 @@ export function DataSheet<T>({
   onRowClick,
   rowActions,
   loading = false,
-  emptyText = "Nothing here yet",
+  emptyText,
   minRows = 0,
   footer,
   className,
 }: DataSheetProps<T>) {
+  const t = useT()
   const colCount = columns.length + 1 + (rowActions ? 1 : 0)
   const blankRows = loading ? 0 : Math.max(minRows - Math.max(rows.length, 1), 0)
 
@@ -100,7 +102,7 @@ export function DataSheet<T>({
                   </span>
                 </th>
               ))}
-              {rowActions && <th scope="col" className="w-12 border-l"><span className="sr-only">Actions</span></th>}
+              {rowActions && <th scope="col" className="w-12 border-l"><span className="sr-only">{t.sheet.actions}</span></th>}
             </tr>
           </thead>
           <tbody>
@@ -120,7 +122,7 @@ export function DataSheet<T>({
             {!loading && rows.length === 0 && (
               <tr className="h-24 border-b">
                 <td colSpan={colCount} className="px-3 text-center text-muted-foreground">
-                  {emptyText}
+                  {emptyText ?? t.sheet.emptyDefault}
                 </td>
               </tr>
             )}

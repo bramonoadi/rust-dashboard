@@ -2,6 +2,7 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 
 import { CURRENCY } from "@/config/app"
 import { formatMoney, formatMoneyCompact, formatShortDate } from "@/lib/format"
+import { useT } from "@/lib/i18n"
 
 import type { CommerceOverview } from "@/types/api"
 
@@ -10,6 +11,7 @@ interface RevenueChartProps {
 }
 
 export function RevenueChart({ data }: RevenueChartProps) {
+  const t = useT()
   return (
     <ResponsiveContainer width="100%" height="100%">
       <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
@@ -39,8 +41,8 @@ export function RevenueChart({ data }: RevenueChartProps) {
           cursor={{ stroke: "var(--border)" }}
           labelFormatter={(label) => formatShortDate(String(label))}
           formatter={(value, _name, item) => [
-            `${formatMoney(Number(value), CURRENCY)} · ${(item.payload as { orders: number }).orders} orders`,
-            "Revenue",
+            t.home.chartTooltip(formatMoney(Number(value), CURRENCY), (item.payload as { orders: number }).orders),
+            t.home.revenue,
           ]}
           contentStyle={{
             background: "var(--popover)",

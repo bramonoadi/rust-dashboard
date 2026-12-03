@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { errorMessage } from "@/lib/api"
+import { useT } from "@/lib/i18n"
 import { useDeleteUser } from "@/services/users"
 
 import type { User } from "@/types/api"
@@ -22,13 +23,14 @@ interface DeleteUserDialogProps {
 }
 
 export function DeleteUserDialog({ user, onOpenChange }: DeleteUserDialogProps) {
+  const t = useT()
   const deleteUser = useDeleteUser()
 
   const handleDelete = () => {
     if (!user) return
     deleteUser.mutate(user.id, {
       onSuccess: () => {
-        toast.success(`${user.name} was deleted`)
+        toast.success(t.users.deleted(user.name))
         onOpenChange(false)
       },
       onError: (error) => toast.error(errorMessage(error)),
@@ -39,16 +41,14 @@ export function DeleteUserDialog({ user, onOpenChange }: DeleteUserDialogProps) 
     <AlertDialog open={user !== null} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete {user?.name}?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Their account and sessions are removed for good. This cannot be undone.
-          </AlertDialogDescription>
+          <AlertDialogTitle>{t.users.deleteTitle(user?.name ?? "")}</AlertDialogTitle>
+          <AlertDialogDescription>{t.users.deleteBody}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={deleteUser.isPending}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={deleteUser.isPending}>{t.common.cancel}</AlertDialogCancel>
           <Button variant="destructive" onClick={handleDelete} disabled={deleteUser.isPending}>
             {deleteUser.isPending && <Loader2Icon className="animate-spin" />}
-            Delete user
+            {t.users.deleteConfirm}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

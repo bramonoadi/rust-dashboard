@@ -32,6 +32,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { NameAvatar } from "@/components/common/NameAvatar"
 import { APP_NAME, PRIMARY_NAV, SAVED_VIEWS } from "@/config/app"
 import { errorMessage } from "@/lib/api"
+import { useT } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { meQuery, useLogout } from "@/services/auth"
 import { overviewQuery } from "@/services/overview"
@@ -75,6 +76,7 @@ export function Sidebar({ className, rail = false }: SidebarProps) {
 }
 
 function SidebarFull({ className }: { className?: string }) {
+  const t = useT()
   const { toggleCollapsed, setMobileOpen } = useSidebar()
   const target = useSalesTarget()
   const { data: me } = useQuery(meQuery)
@@ -100,7 +102,7 @@ function SidebarFull({ className }: { className?: string }) {
           size="icon-sm"
           className="ml-auto hidden text-muted-foreground lg:inline-flex"
           onClick={toggleCollapsed}
-          aria-label="Collapse sidebar"
+          aria-label={t.shell.collapseSidebar}
         >
           <PanelLeftIcon />
         </Button>
@@ -116,13 +118,13 @@ function SidebarFull({ className }: { className?: string }) {
             void navigate({ to: "/users", search: { new: true } })
           }}
         >
-          <PlusIcon /> New
+          <PlusIcon /> {t.shell.newButton}
         </Button>
         <Button
           variant="outline"
           size="icon-lg"
           className="rounded-full"
-          aria-label="Search"
+          aria-label={t.common.search}
           onClick={() => {
             closeMobile()
             focusGlobalSearch()
@@ -132,7 +134,7 @@ function SidebarFull({ className }: { className?: string }) {
         </Button>
       </div>
 
-      <nav className="-mx-1 mt-4 flex-1 overflow-y-auto px-1" aria-label="Main">
+      <nav className="-mx-1 mt-4 flex-1 overflow-y-auto px-1" aria-label={t.nav.main}>
         <ul className="space-y-0.5">
           {PRIMARY_NAV.map((item) => {
             const count = item.countKey ? counts[item.countKey] : undefined
@@ -146,7 +148,7 @@ function SidebarFull({ className }: { className?: string }) {
                   onClick={closeMobile}
                 >
                   <item.icon className="size-4 text-muted-foreground" />
-                  {item.label}
+                  {t.nav[item.labelKey]}
                   {count !== undefined && (
                     <span className="ml-auto text-xs text-muted-foreground tabular-nums">{count}</span>
                   )}
@@ -156,7 +158,7 @@ function SidebarFull({ className }: { className?: string }) {
           })}
         </ul>
 
-        <SectionLabel>Saved views</SectionLabel>
+        <SectionLabel>{t.savedViews.title}</SectionLabel>
         <ul className="space-y-0.5">
           {SAVED_VIEWS.map((view) => (
             <li key={view.role}>
@@ -167,7 +169,7 @@ function SidebarFull({ className }: { className?: string }) {
                 onClick={closeMobile}
               >
                 <view.icon className="size-4 text-muted-foreground" />
-                {view.label}
+                {t.savedViews[view.role]}
               </Link>
             </li>
           ))}
@@ -176,14 +178,14 @@ function SidebarFull({ className }: { className?: string }) {
 
       <UsageCard
         icon={TargetIcon}
-        title="Sales target"
-        badge="30 days"
+        title={t.shell.salesTarget}
+        badge={t.common.days30}
         value={target.revenueLabel}
-        caption={`of ${target.targetLabel}`}
+        caption={t.shell.salesTargetOf(target.targetLabel)}
         progress={target.progress}
-        meterLabel={`${target.percent}% of the sales target`}
-        footnote={`${target.pending} pending orders`}
-        actionLabel="Review"
+        meterLabel={t.shell.salesTargetMeter(target.percent)}
+        footnote={t.shell.pendingOrders(target.pending)}
+        actionLabel={t.shell.review}
         onAction={() => {
           closeMobile()
           void navigate({ to: "/orders", search: { status: "pending" } })
@@ -196,6 +198,7 @@ function SidebarFull({ className }: { className?: string }) {
 }
 
 function SidebarRail({ className }: { className?: string }) {
+  const t = useT()
   const { toggleCollapsed } = useSidebar()
   const { data: me } = useQuery(meQuery)
   const { data: overview } = useQuery(overviewQuery)
@@ -205,7 +208,7 @@ function SidebarRail({ className }: { className?: string }) {
 
   const counts = { users: overview?.totals.total_users }
   const target = useSalesTarget()
-  const targetLabel = `Sales target: ${target.percent}% · ${target.revenueLabel} of ${target.targetLabel}`
+  const targetLabel = t.shell.salesTargetRail(target.percent, target.revenueLabel, target.targetLabel)
 
   const railLink = (key: string, label: string, link: ReactElement) => (
     <li key={key}>
@@ -220,11 +223,11 @@ function SidebarRail({ className }: { className?: string }) {
         className,
       )}
     >
-      <RailTip label="Expand sidebar">
+      <RailTip label={t.shell.expandSidebar}>
         <button
           type="button"
           onClick={toggleCollapsed}
-          aria-label="Expand sidebar"
+          aria-label={t.shell.expandSidebar}
           className="group/brand relative flex size-9 items-center justify-center rounded-lg hover:bg-sidebar-accent"
         >
           <span className="flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground group-hover/brand:hidden">
@@ -235,35 +238,36 @@ function SidebarRail({ className }: { className?: string }) {
       </RailTip>
 
       <div className="mt-4 flex flex-col items-center gap-2">
-        <RailTip label="New user">
+        <RailTip label={t.shell.newUser}>
           <Button
             variant="outline"
             size="icon-lg"
             className="rounded-full"
-            aria-label="New user"
+            aria-label={t.shell.newUser}
             onClick={() => void navigate({ to: "/users", search: { new: true } })}
           >
             <PlusIcon />
           </Button>
         </RailTip>
-        <RailTip label="Search  ⌘K">
-          <Button variant="outline" size="icon-lg" className="rounded-full" aria-label="Search" onClick={focusGlobalSearch}>
+        <RailTip label={t.shell.searchShortcut}>
+          <Button variant="outline" size="icon-lg" className="rounded-full" aria-label={t.common.search} onClick={focusGlobalSearch}>
             <SearchIcon />
           </Button>
         </RailTip>
       </div>
 
-      <nav className="mt-4 flex flex-1 flex-col items-center overflow-y-auto" aria-label="Main">
+      <nav className="mt-4 flex flex-1 flex-col items-center overflow-y-auto" aria-label={t.nav.main}>
         <ul className="flex flex-col items-center gap-0.5">
           {PRIMARY_NAV.map((item) => {
             const count = item.countKey ? counts[item.countKey] : undefined
-            const label = count !== undefined ? `${item.label} · ${count}` : item.label
+            const name = t.nav[item.labelKey]
+            const label = count !== undefined ? `${name} · ${count}` : name
             return railLink(
               item.to,
               label,
               <Link
                 to={item.to}
-                aria-label={item.label}
+                aria-label={name}
                 activeOptions={{ exact: item.exact ?? false, includeSearch: false }}
                 className={railItemClass}
                 activeProps={{ className: navItemActiveClass }}
@@ -275,15 +279,15 @@ function SidebarRail({ className }: { className?: string }) {
         </ul>
 
         <span className="my-3 h-px w-6 bg-sidebar-border" aria-hidden />
-        <ul className="flex flex-col items-center gap-0.5" aria-label="Saved views">
+        <ul className="flex flex-col items-center gap-0.5" aria-label={t.savedViews.title}>
           {SAVED_VIEWS.map((view) =>
             railLink(
               view.role,
-              view.label,
+              t.savedViews[view.role],
               <Link
                 to="/users"
                 search={{ role: view.role }}
-                aria-label={view.label}
+                aria-label={t.savedViews[view.role]}
                 className={cn(railItemClass, activeRole === view.role && navItemActiveClass)}
               >
                 <view.icon className="size-4" />
@@ -310,6 +314,7 @@ function SidebarRail({ className }: { className?: string }) {
 }
 
 function UserMenu({ user, compact = false }: { user: User; compact?: boolean }) {
+  const t = useT()
   const logout = useLogout()
   const navigate = useNavigate()
   const { theme, setTheme } = useTheme()
@@ -335,13 +340,13 @@ function UserMenu({ user, compact = false }: { user: User; compact?: boolean }) 
       <DropdownMenu>
         {compact ? (
           <DropdownMenuTrigger
-            render={<button type="button" className="rounded-full" aria-label={`Account menu for ${user.name}`} />}
+            render={<button type="button" className="rounded-full" aria-label={t.shell.accountMenuFor(user.name)} />}
           >
             <NameAvatar name={user.name} size="lg" />
           </DropdownMenuTrigger>
         ) : (
           <DropdownMenuTrigger
-            render={<Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label="Account menu" />}
+            render={<Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={t.shell.accountMenu} />}
           >
             <SettingsIcon />
           </DropdownMenuTrigger>
@@ -357,25 +362,25 @@ function UserMenu({ user, compact = false }: { user: User; compact?: boolean }) 
             </DropdownMenuGroup>
           )}
           <DropdownMenuGroup>
-            <DropdownMenuLabel>Theme</DropdownMenuLabel>
+            <DropdownMenuLabel>{t.shell.theme}</DropdownMenuLabel>
             <DropdownMenuRadioGroup value={theme ?? "dark"} onValueChange={(value) => setTheme(String(value))}>
               <DropdownMenuRadioItem value="dark">
-                <MoonIcon /> Dark
+                <MoonIcon /> {t.shell.dark}
               </DropdownMenuRadioItem>
               <DropdownMenuRadioItem value="light">
-                <SunIcon /> Light
+                <SunIcon /> {t.shell.light}
               </DropdownMenuRadioItem>
               <DropdownMenuRadioItem value="system">
-                <MonitorIcon /> System
+                <MonitorIcon /> {t.shell.system}
               </DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => void navigate({ to: "/settings" })}>
-            <SettingsIcon /> Settings
+            <SettingsIcon /> {t.nav.settings}
           </DropdownMenuItem>
           <DropdownMenuItem variant="destructive" onClick={handleLogout} disabled={logout.isPending}>
-            <LogOutIcon /> Log out
+            <LogOutIcon /> {t.shell.logOut}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

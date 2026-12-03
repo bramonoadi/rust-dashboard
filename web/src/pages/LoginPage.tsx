@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useNavigate, useSearch } from "@tanstack/react-router"
 import { LayoutDashboardIcon, Loader2Icon } from "lucide-react"
+import { useMemo } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
@@ -9,16 +10,23 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { APP_NAME } from "@/config/app"
 import { errorMessage } from "@/lib/api"
+import { useT } from "@/lib/i18n"
 import { useLogin } from "@/services/auth"
 
-const loginSchema = z.object({
-  email: z.email("Enter a valid email address"),
-  password: z.string().min(1, "Enter your password"),
-})
+import type { Messages } from "@/lib/i18n/en"
 
-type LoginValues = z.infer<typeof loginSchema>
+function loginSchema(t: Messages) {
+  return z.object({
+    email: z.email(t.login.invalidEmail),
+    password: z.string().min(1, t.login.passwordRequired),
+  })
+}
+
+type LoginValues = z.infer<ReturnType<typeof loginSchema>>
 
 export function LoginPage() {
+  const t = useT()
+  const schema = useMemo(() => loginSchema(t), [t])
   const navigate = useNavigate()
   const { redirect } = useSearch({ from: "/login" })
   const login = useLogin()
@@ -26,7 +34,7 @@ export function LoginPage() {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<LoginValues>({ resolver: zodResolver(loginSchema), defaultValues: { email: "", password: "" } })
+  } = useForm<LoginValues>({ resolver: zodResolver(schema), defaultValues: { email: "", password: "" } })
 
   const onSubmit = (values: LoginValues) => {
     login.mutate(values, {
@@ -43,8 +51,8 @@ export function LoginPage() {
             <LayoutDashboardIcon className="size-5" />
           </span>
           <div>
-            <h1 className="text-xl font-semibold">Sign in to {APP_NAME}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Use the account your admin created for you.</p>
+            <h1 className="text-xl font-semibold">{t.login.title(APP_NAME)}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{t.login.subtitle}</p>
           </div>
         </div>
 
@@ -54,7 +62,7 @@ export function LoginPage() {
           className="space-y-4 rounded-xl border bg-background p-6"
         >
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t.login.email}</Label>
             <Input
               id="email"
               type="email"
@@ -67,7 +75,7 @@ export function LoginPage() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">{t.login.password}</Label>
             <Input
               id="password"
               type="password"
@@ -86,7 +94,7 @@ export function LoginPage() {
 
           <Button type="submit" size="lg" className="w-full" disabled={login.isPending}>
             {login.isPending && <Loader2Icon className="animate-spin" />}
-            Sign in
+            {t.login.submit}
           </Button>
         </form>
       </div>

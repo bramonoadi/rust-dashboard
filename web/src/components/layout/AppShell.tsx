@@ -2,6 +2,7 @@ import { Outlet } from "@tanstack/react-router"
 import { useEffect } from "react"
 
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
+import { useT } from "@/lib/i18n"
 import { Sidebar } from "./Sidebar"
 import { SidebarProvider, focusGlobalSearch, useSidebar } from "./sidebar-context"
 
@@ -18,6 +19,7 @@ export function AppShell() {
 }
 
 function ShellLayout() {
+  const t = useT()
   const { collapsed, mobileOpen, setMobileOpen } = useSidebar()
 
   // ⌘K / Ctrl+K focuses the search in the top bar.
@@ -38,7 +40,7 @@ function ShellLayout() {
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="left" className="w-64 border-r-0 p-0 lg:hidden" showCloseButton={false}>
-          <SheetTitle className="sr-only">Navigation</SheetTitle>
+          <SheetTitle className="sr-only">{t.shell.navigation}</SheetTitle>
           <Sidebar className="w-full" />
         </SheetContent>
       </Sheet>

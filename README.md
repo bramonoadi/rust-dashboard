@@ -37,6 +37,8 @@ Sudah termasuk:
 - Sidebar: kartu **Sales target** (pendapatan 30 hari vs `SALES_TARGET_30D`) dan jumlah pesanan pending
 - Halaman **Users**: CRUD lengkap, cari, filter role, sort, paginasi, ekspor CSV, dialog tambah/edit/hapus
 - Halaman **Settings**: profil dan pilihan tema
+- Notifikasi di top bar (pesanan baru, stok habis/menipis) dan pilihan bahasa **English / Indonesia**
+  (ikon bendera; teks, angka, tanggal, dan mata uang ikut bahasa; tersimpan di browser)
 - Format API seragam: `{ success, data, message }`
 - Saat production, frontend di-embed ke binary Rust, jadi deploy cukup satu file
 
@@ -129,6 +131,7 @@ web/src/
   config/app.ts        # nama aplikasi, menu sidebar, saved views  ← ubah ini dulu
   index.css            # token tema (warna, radius) gelap & terang
   lib/api.ts           # fetch wrapper
+  lib/i18n/            # kamus en.ts / id.ts + provider useT()
   services/            # query & mutation TanStack Query per domain
   components/layout/   # AppShell, Sidebar, Page (top bar), UsageCard
   components/sheet/    # DataSheet (tabel ala spreadsheet), PanelTabs

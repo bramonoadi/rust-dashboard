@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { useNavigate, useSearch } from "@tanstack/react-router"
+import { useMemo } from "react"
 import {
   ArrowUpDownIcon,
   ChevronLeftIcon,
@@ -26,10 +27,10 @@ import { Page } from "@/components/layout/Page"
 import { DataSheet } from "@/components/sheet/DataSheet"
 import { PanelTabs } from "@/components/sheet/PanelTabs"
 import { useSheetSearch } from "@/components/sheet/useSheetSearch"
-import { ORDER_COLUMNS } from "@/components/common/order-columns"
-import { ORDER_STATUS_LABEL } from "@/config/app"
+import { orderColumns } from "@/components/common/order-columns"
 import { errorMessage } from "@/lib/api"
 import { formatNumber } from "@/lib/format"
+import { useT } from "@/lib/i18n"
 import { ordersQuery } from "@/services/orders"
 import { OrderDetailDialog } from "./OrderDetailDialog"
 
@@ -38,15 +39,13 @@ import type { OrdersSearch } from "./search"
 
 const PER_PAGE = 20
 
-const SORT_OPTIONS: { value: NonNullable<OrdersSearch["sort"]>; label: string }[] = [
-  { value: "created_at", label: "Date" },
-  { value: "number", label: "Order number" },
-  { value: "customer", label: "Customer" },
-  { value: "total", label: "Total" },
-  { value: "status", label: "Status" },
-]
+const SORT_OPTIONS: NonNullable<OrdersSearch["sort"]>[] = ["created_at", "number", "customer", "total", "status"]
+const STATUSES: OrderStatus[] = ["pending", "processing", "shipped", "delivered", "cancelled"]
 
 export function OrdersPage() {
+  const t = useT()
+  const columns = useMemo(() => orderColumns(t), [t])
+  const sortLabels = t.orders.sort
   const search = useSearch({ from: "/_app/orders" })
   const navigate = useNavigate({ from: "/orders" })
 
@@ -78,7 +77,7 @@ export function OrdersPage() {
   const tabs = [
     {
       id: "all",
-      label: "All",
+      label: t.common.all,
       icon: LayoutGridIcon,
       count: search.status ? undefined : total,
       onSelect: () => setSearch({ status: undefined, page: undefined }),
@@ -87,7 +86,7 @@ export function OrdersPage() {
       ? [
           {
             id: search.status,
-            label: ORDER_STATUS_LABEL[search.status],
+            label: t.orderStatus[search.status],
             icon: ShoppingCartIcon,
             count: total,
             onClose: () => setSearch({ status: undefined, page: undefined }),
@@ -97,34 +96,34 @@ export function OrdersPage() {
   ]
 
   return (
-    <Page title="Orders" icon={ShoppingCartIcon}>
+    <Page title={t.orders.title} icon={ShoppingCartIcon}>
       <div className="flex min-w-0 flex-1 flex-col px-3 pb-3 sm:px-4 sm:pb-4">
         <PanelTabs tabs={tabs} activeId={search.status ?? "all"} />
 
         <DataSheet
           className="flex-1"
           icon={ShoppingCartIcon}
-          title="Orders"
-          status={isPending ? "Loading…" : isFetching ? "Updating…" : undefined}
+          title={t.orders.title}
+          status={isPending ? t.common.loading : isFetching ? t.common.updating : undefined}
           actions={
             <>
               <DropdownMenu>
                 <DropdownMenuTrigger render={<Button variant="ghost" />}>
-                  <ListFilterIcon /> <span className="hidden sm:inline">Filter</span>
+                  <ListFilterIcon /> <span className="hidden sm:inline">{t.sheet.filter}</span>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-44">
                   <DropdownMenuGroup>
-                    <DropdownMenuLabel>Status</DropdownMenuLabel>
+                    <DropdownMenuLabel>{t.orders.statusLabel}</DropdownMenuLabel>
                     <DropdownMenuRadioGroup
                       value={search.status ?? "all"}
                       onValueChange={(v) =>
                         setSearch({ status: v === "all" ? undefined : (v as OrderStatus), page: undefined })
                       }
                     >
-                      <DropdownMenuRadioItem value="all">All statuses</DropdownMenuRadioItem>
-                      {Object.entries(ORDER_STATUS_LABEL).map(([value, label]) => (
+                      <DropdownMenuRadioItem value="all">{t.orders.allStatuses}</DropdownMenuRadioItem>
+                      {STATUSES.map((value) => (
                         <DropdownMenuRadioItem key={value} value={value}>
-                          {label}
+                          {t.orderStatus[value]}
                         </DropdownMenuRadioItem>
                       ))}
                     </DropdownMenuRadioGroup>
@@ -134,18 +133,18 @@ export function OrdersPage() {
 
               <DropdownMenu>
                 <DropdownMenuTrigger render={<Button variant="ghost" />}>
-                  <ArrowUpDownIcon /> <span className="hidden sm:inline">Sort</span>
+                  <ArrowUpDownIcon /> <span className="hidden sm:inline">{t.sheet.sort}</span>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-44">
                   <DropdownMenuGroup>
-                    <DropdownMenuLabel>Sort by</DropdownMenuLabel>
+                    <DropdownMenuLabel>{t.sheet.sortBy}</DropdownMenuLabel>
                     <DropdownMenuRadioGroup
                       value={sort}
                       onValueChange={(v) => setSearch({ sort: v as OrdersSearch["sort"], page: undefined })}
                     >
-                      {SORT_OPTIONS.map((o) => (
-                        <DropdownMenuRadioItem key={o.value} value={o.value}>
-                          {o.label}
+                      {SORT_OPTIONS.map((value) => (
+                        <DropdownMenuRadioItem key={value} value={value}>
+                          {sortLabels[value]}
                         </DropdownMenuRadioItem>
                       ))}
                     </DropdownMenuRadioGroup>
@@ -153,8 +152,8 @@ export function OrdersPage() {
                   <DropdownMenuSeparator />
                   <DropdownMenuGroup>
                     <DropdownMenuRadioGroup value={dir} onValueChange={(v) => setSearch({ dir: v as "asc" | "desc" })}>
-                      <DropdownMenuRadioItem value="asc">Ascending</DropdownMenuRadioItem>
-                      <DropdownMenuRadioItem value="desc">Descending</DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="asc">{t.sheet.ascending}</DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="desc">{t.sheet.descending}</DropdownMenuRadioItem>
                     </DropdownMenuRadioGroup>
                   </DropdownMenuGroup>
                 </DropdownMenuContent>
@@ -164,7 +163,7 @@ export function OrdersPage() {
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Export this page as CSV"
+                aria-label={t.sheet.exportCsv}
                 onClick={exportCsv}
                 disabled={!data?.items.length}
               >
@@ -176,22 +175,22 @@ export function OrdersPage() {
             <>
               <label className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-sm sm:max-w-xs">
                 <SearchIcon className="size-4 text-muted-foreground" />
-                <span className="sr-only">Search by order number or customer</span>
+                <span className="sr-only">{t.orders.searchLabel}</span>
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search by #number or customer"
+                  placeholder={t.orders.searchPlaceholder}
                   className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
                 />
               </label>
               {search.q && (
                 <Button variant="ghost" size="sm" onClick={() => setQuery("")}>
-                  Clear
+                  {t.common.clear}
                 </Button>
               )}
             </>
           }
-          columns={ORDER_COLUMNS}
+          columns={columns}
           rows={data?.items ?? []}
           getRowId={(o: Order) => o.id}
           firstRowNumber={(page - 1) * PER_PAGE + 1}
@@ -200,10 +199,10 @@ export function OrdersPage() {
           loading={isPending}
           emptyText={
             isError
-              ? `Could not load orders: ${errorMessage(error)}`
+              ? t.orders.loadError(errorMessage(error))
               : search.q || search.status
-                ? "No orders match these filters"
-                : "No orders yet"
+                ? t.orders.noMatch
+                : t.orders.empty
           }
           minRows={12}
           footer={
@@ -212,19 +211,17 @@ export function OrdersPage() {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="Previous page"
+                  aria-label={t.sheet.previousPage}
                   disabled={page <= 1}
                   onClick={() => setSearch({ page: page - 1 > 1 ? page - 1 : undefined })}
                 >
                   <ChevronLeftIcon />
                 </Button>
-                <span className="px-1 text-sm tabular-nums">
-                  Page {page} of {pageCount}
-                </span>
+                <span className="px-1 text-sm tabular-nums">{t.sheet.page(page, pageCount)}</span>
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="Next page"
+                  aria-label={t.sheet.nextPage}
                   disabled={page >= pageCount}
                   onClick={() => setSearch({ page: page + 1 })}
                 >
@@ -232,7 +229,7 @@ export function OrdersPage() {
                 </Button>
               </div>
               <span className="ml-auto text-sm text-muted-foreground tabular-nums">
-                {formatNumber(total)} rows · {ORDER_COLUMNS.length} columns
+                {t.sheet.rowsColumns(formatNumber(total), columns.length)}
               </span>
             </>
           }

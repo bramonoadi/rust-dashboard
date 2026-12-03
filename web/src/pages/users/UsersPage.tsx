@@ -14,7 +14,7 @@ import {
   Trash2Icon,
   UsersIcon,
 } from "lucide-react"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -32,10 +32,10 @@ import { Page } from "@/components/layout/Page"
 import { DataSheet } from "@/components/sheet/DataSheet"
 import { PanelTabs } from "@/components/sheet/PanelTabs"
 import { useSheetSearch } from "@/components/sheet/useSheetSearch"
-import { USER_COLUMNS } from "@/components/common/user-columns"
-import { ROLE_LABEL } from "@/config/app"
+import { userColumns } from "@/components/common/user-columns"
 import { errorMessage } from "@/lib/api"
 import { formatNumber } from "@/lib/format"
+import { useT } from "@/lib/i18n"
 import { meQuery } from "@/services/auth"
 import { usersQuery } from "@/services/users"
 import { DeleteUserDialog } from "./DeleteUserDialog"
@@ -46,15 +46,13 @@ import type { UsersSearch } from "./search"
 
 const PER_PAGE = 20
 
-const SORT_OPTIONS: { value: NonNullable<UsersSearch["sort"]>; label: string }[] = [
-  { value: "created_at", label: "Joined" },
-  { value: "name", label: "Name" },
-  { value: "email", label: "Email" },
-  { value: "role", label: "Role" },
-  { value: "status", label: "Status" },
-]
+const SORT_OPTIONS: NonNullable<UsersSearch["sort"]>[] = ["created_at", "name", "email", "role", "status"]
+const ROLES: Role[] = ["admin", "editor", "viewer"]
 
 export function UsersPage() {
+  const t = useT()
+  const columns = useMemo(() => userColumns(t), [t])
+  const sortLabels = t.users.sort
   const search = useSearch({ from: "/_app/users" })
   const navigate = useNavigate({ from: "/users" })
   const { data: me } = useQuery(meQuery)
@@ -101,7 +99,7 @@ export function UsersPage() {
   const tabs = [
     {
       id: "all",
-      label: "All",
+      label: t.common.all,
       icon: LayoutGridIcon,
       count: search.role ? undefined : total,
       onSelect: () => setSearch({ role: undefined, page: undefined }),
@@ -110,7 +108,7 @@ export function UsersPage() {
       ? [
           {
             id: search.role,
-            label: `${ROLE_LABEL[search.role]}s`,
+            label: t.savedViews[search.role],
             icon: UsersIcon,
             count: total,
             onClose: () => setSearch({ role: undefined, page: undefined }),
@@ -121,12 +119,12 @@ export function UsersPage() {
 
   return (
     <Page
-      title="Users"
+      title={t.users.title}
       icon={UsersIcon}
       actions={
         isAdmin && (
           <Button variant="outline" className="rounded-full" onClick={() => setSearch({ new: true })}>
-            <PlusIcon /> New user
+            <PlusIcon /> {t.users.newUser}
           </Button>
         )
       }
@@ -137,27 +135,27 @@ export function UsersPage() {
         <DataSheet
           className="flex-1"
           icon={UsersIcon}
-          title="Users"
-          status={isPending ? "Loading…" : isFetching ? "Updating…" : undefined}
+          title={t.users.title}
+          status={isPending ? t.common.loading : isFetching ? t.common.updating : undefined}
           actions={
             <>
               <DropdownMenu>
                 <DropdownMenuTrigger render={<Button variant="ghost" />}>
-                  <ListFilterIcon /> <span className="hidden sm:inline">Filter</span>
+                  <ListFilterIcon /> <span className="hidden sm:inline">{t.sheet.filter}</span>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-44">
                   <DropdownMenuGroup>
-                    <DropdownMenuLabel>Role</DropdownMenuLabel>
+                    <DropdownMenuLabel>{t.users.roleLabel}</DropdownMenuLabel>
                     <DropdownMenuRadioGroup
                       value={search.role ?? "all"}
                       onValueChange={(v) =>
                         setSearch({ role: v === "all" ? undefined : (v as Role), page: undefined })
                       }
                     >
-                      <DropdownMenuRadioItem value="all">All roles</DropdownMenuRadioItem>
-                      {Object.entries(ROLE_LABEL).map(([value, label]) => (
+                      <DropdownMenuRadioItem value="all">{t.users.allRoles}</DropdownMenuRadioItem>
+                      {ROLES.map((value) => (
                         <DropdownMenuRadioItem key={value} value={value}>
-                          {label}
+                          {t.role[value]}
                         </DropdownMenuRadioItem>
                       ))}
                     </DropdownMenuRadioGroup>
@@ -167,18 +165,18 @@ export function UsersPage() {
 
               <DropdownMenu>
                 <DropdownMenuTrigger render={<Button variant="ghost" />}>
-                  <ArrowUpDownIcon /> <span className="hidden sm:inline">Sort</span>
+                  <ArrowUpDownIcon /> <span className="hidden sm:inline">{t.sheet.sort}</span>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-44">
                   <DropdownMenuGroup>
-                    <DropdownMenuLabel>Sort by</DropdownMenuLabel>
+                    <DropdownMenuLabel>{t.sheet.sortBy}</DropdownMenuLabel>
                     <DropdownMenuRadioGroup
                       value={sort}
                       onValueChange={(v) => setSearch({ sort: v as UsersSearch["sort"], page: undefined })}
                     >
-                      {SORT_OPTIONS.map((o) => (
-                        <DropdownMenuRadioItem key={o.value} value={o.value}>
-                          {o.label}
+                      {SORT_OPTIONS.map((value) => (
+                        <DropdownMenuRadioItem key={value} value={value}>
+                          {sortLabels[value]}
                         </DropdownMenuRadioItem>
                       ))}
                     </DropdownMenuRadioGroup>
@@ -186,8 +184,8 @@ export function UsersPage() {
                   <DropdownMenuSeparator />
                   <DropdownMenuGroup>
                     <DropdownMenuRadioGroup value={dir} onValueChange={(v) => setSearch({ dir: v as "asc" | "desc" })}>
-                      <DropdownMenuRadioItem value="asc">Ascending</DropdownMenuRadioItem>
-                      <DropdownMenuRadioItem value="desc">Descending</DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="asc">{t.sheet.ascending}</DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="desc">{t.sheet.descending}</DropdownMenuRadioItem>
                     </DropdownMenuRadioGroup>
                   </DropdownMenuGroup>
                 </DropdownMenuContent>
@@ -197,7 +195,7 @@ export function UsersPage() {
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Export this page as CSV"
+                aria-label={t.sheet.exportCsv}
                 onClick={exportCsv}
                 disabled={!data?.items.length}
               >
@@ -209,22 +207,22 @@ export function UsersPage() {
             <>
               <label className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-sm sm:max-w-xs">
                 <SearchIcon className="size-4 text-muted-foreground" />
-                <span className="sr-only">Search by name or email</span>
+                <span className="sr-only">{t.users.searchPlaceholder}</span>
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search by name or email"
+                  placeholder={t.users.searchPlaceholder}
                   className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
                 />
               </label>
               {search.q && (
                 <Button variant="ghost" size="sm" onClick={() => setQuery("")}>
-                  Clear
+                  {t.common.clear}
                 </Button>
               )}
             </>
           }
-          columns={USER_COLUMNS}
+          columns={columns}
           rows={data?.items ?? []}
           getRowId={(u) => u.id}
           firstRowNumber={firstRow}
@@ -235,20 +233,20 @@ export function UsersPage() {
               ? (u) => (
                   <DropdownMenu>
                     <DropdownMenuTrigger
-                      render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${u.name}`} />}
+                      render={<Button variant="ghost" size="icon-sm" aria-label={t.sheet.actionsFor(u.name)} />}
                     >
                       <EllipsisIcon />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-36">
                       <DropdownMenuItem onClick={() => setEditing(u)}>
-                        <PencilIcon /> Edit
+                        <PencilIcon /> {t.common.edit}
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         variant="destructive"
                         disabled={u.id === me?.id}
                         onClick={() => setDeleting(u)}
                       >
-                        <Trash2Icon /> Delete
+                        <Trash2Icon /> {t.common.delete}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -256,7 +254,7 @@ export function UsersPage() {
               : undefined
           }
           loading={isPending}
-          emptyText={isError ? `Could not load users: ${errorMessage(error)}` : search.q ? "No users match your search" : "No users yet"}
+          emptyText={isError ? t.users.loadError(errorMessage(error)) : search.q ? t.users.noMatch : t.users.empty}
           minRows={12}
           footer={
             <>
@@ -264,19 +262,17 @@ export function UsersPage() {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="Previous page"
+                  aria-label={t.sheet.previousPage}
                   disabled={page <= 1}
                   onClick={() => setSearch({ page: page - 1 > 1 ? page - 1 : undefined })}
                 >
                   <ChevronLeftIcon />
                 </Button>
-                <span className="px-1 text-sm tabular-nums">
-                  Page {page} of {pageCount}
-                </span>
+                <span className="px-1 text-sm tabular-nums">{t.sheet.page(page, pageCount)}</span>
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="Next page"
+                  aria-label={t.sheet.nextPage}
                   disabled={page >= pageCount}
                   onClick={() => setSearch({ page: page + 1 })}
                 >
@@ -284,7 +280,7 @@ export function UsersPage() {
                 </Button>
               </div>
               <span className="ml-auto text-sm text-muted-foreground tabular-nums">
-                {formatNumber(total)} rows · {USER_COLUMNS.length} columns
+                {t.sheet.rowsColumns(formatNumber(total), columns.length)}
               </span>
             </>
           }

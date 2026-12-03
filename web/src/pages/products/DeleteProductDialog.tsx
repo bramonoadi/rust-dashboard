@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { errorMessage } from "@/lib/api"
+import { useT } from "@/lib/i18n"
 import { useDeleteProduct } from "@/services/products"
 
 import type { Product } from "@/types/api"
@@ -22,13 +23,14 @@ interface DeleteProductDialogProps {
 }
 
 export function DeleteProductDialog({ product, onOpenChange }: DeleteProductDialogProps) {
+  const t = useT()
   const deleteProduct = useDeleteProduct()
 
   const handleDelete = () => {
     if (!product) return
     deleteProduct.mutate(product.id, {
       onSuccess: () => {
-        toast.success(`${product.name} was deleted`)
+        toast.success(t.products.deleted(product.name))
         onOpenChange(false)
       },
       // A product that was ever ordered is kept; the server explains why.
@@ -40,17 +42,14 @@ export function DeleteProductDialog({ product, onOpenChange }: DeleteProductDial
     <AlertDialog open={product !== null} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete {product?.name}?</AlertDialogTitle>
-          <AlertDialogDescription>
-            It is removed from the catalogue for good. Products that appear in orders cannot be deleted; set
-            their stock to 0 instead.
-          </AlertDialogDescription>
+          <AlertDialogTitle>{t.products.deleteTitle(product?.name ?? "")}</AlertDialogTitle>
+          <AlertDialogDescription>{t.products.deleteBody}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={deleteProduct.isPending}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={deleteProduct.isPending}>{t.common.cancel}</AlertDialogCancel>
           <Button variant="destructive" onClick={handleDelete} disabled={deleteProduct.isPending}>
             {deleteProduct.isPending && <Loader2Icon className="animate-spin" />}
-            Delete product
+            {t.products.deleteConfirm}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

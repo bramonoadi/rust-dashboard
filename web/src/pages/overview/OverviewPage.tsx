@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
+import { useMemo } from "react"
 import {
   HomeIcon,
   LayoutGridIcon,
@@ -15,10 +16,11 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Page } from "@/components/layout/Page"
 import { DataSheet } from "@/components/sheet/DataSheet"
 import { PanelTabs } from "@/components/sheet/PanelTabs"
-import { ORDER_COLUMNS } from "@/components/common/order-columns"
+import { orderColumns } from "@/components/common/order-columns"
 import { CURRENCY } from "@/config/app"
 import { errorMessage } from "@/lib/api"
 import { changeRatio, formatMoney, formatNumber, formatPercentChange } from "@/lib/format"
+import { useT } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { commerceOverviewQuery } from "@/services/commerce"
 import { RevenueChart } from "./RevenueChart"
@@ -27,6 +29,7 @@ import { StorePanel } from "./StorePanel"
 import type { LucideIcon } from "lucide-react"
 
 interface Stat {
+  key: string
   label: string
   value: string | undefined
   icon: LucideIcon
@@ -36,56 +39,62 @@ interface Stat {
 }
 
 export function OverviewPage() {
+  const t = useT()
+  const columns = useMemo(() => orderColumns(t), [t])
   const navigate = useNavigate()
   const { data, isPending, isError, error, refetch, isFetching } = useQuery(commerceOverviewQuery)
-  const t = data?.totals
+  const totals = data?.totals
 
   const stats: Stat[] = [
     {
-      label: "Revenue",
-      value: t && formatMoney(t.revenue_30d, CURRENCY),
+      key: "revenue",
+      label: t.home.revenue,
+      value: totals && formatMoney(totals.revenue_30d, CURRENCY),
       icon: WalletIcon,
-      hint: "vs. previous 30 days",
-      change: t && changeRatio(t.revenue_30d, t.revenue_prev_30d),
+      hint: t.home.vsPrevious,
+      change: totals && changeRatio(totals.revenue_30d, totals.revenue_prev_30d),
     },
     {
-      label: "Orders",
-      value: t && formatNumber(t.orders_30d),
+      key: "orders",
+      label: t.home.orders,
+      value: totals && formatNumber(totals.orders_30d),
       icon: ShoppingCartIcon,
-      hint: "vs. previous 30 days",
-      change: t && changeRatio(t.orders_30d, t.orders_prev_30d),
+      hint: t.home.vsPrevious,
+      change: totals && changeRatio(totals.orders_30d, totals.orders_prev_30d),
     },
     {
-      label: "Avg. order value",
-      value: t && formatMoney(t.avg_order_value_30d, CURRENCY),
+      key: "aov",
+      label: t.home.avgOrderValue,
+      value: totals && formatMoney(totals.avg_order_value_30d, CURRENCY),
       icon: ReceiptIcon,
-      hint: "Excludes cancelled orders",
+      hint: t.home.excludesCancelled,
     },
     {
-      label: "Customers",
-      value: t && formatNumber(t.customers_total),
+      key: "customers",
+      label: t.home.customers,
+      value: totals && formatNumber(totals.customers_total),
       icon: UsersIcon,
-      hint: t ? `${formatNumber(t.new_customers_30d)} new in the last 30 days` : "New in the last 30 days",
+      hint: totals ? t.home.newCustomers(formatNumber(totals.new_customers_30d)) : t.home.newCustomersEmpty,
     },
   ]
 
   return (
-    <Page title="Home" icon={HomeIcon}>
+    <Page title={t.nav.home} icon={HomeIcon}>
       <div className="flex min-w-0 flex-1 flex-col px-3 pb-3 sm:px-4 sm:pb-4">
-        <PanelTabs tabs={[{ id: "overview", label: "Overview", icon: LayoutGridIcon }]} activeId="overview" />
+        <PanelTabs tabs={[{ id: "overview", label: t.home.overview, icon: LayoutGridIcon }]} activeId="overview" />
 
         {isError ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-xl border bg-card p-8 text-center">
-            <p className="text-sm text-muted-foreground">Could not load the store overview: {errorMessage(error)}</p>
+            <p className="text-sm text-muted-foreground">{t.home.loadError(errorMessage(error))}</p>
             <Button variant="outline" onClick={() => void refetch()}>
-              Try again
+              {t.common.tryAgain}
             </Button>
           </div>
         ) : (
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
               {stats.map((stat) => (
-                <section key={stat.label} className="rounded-xl border bg-card p-4">
+                <section key={stat.key} className="rounded-xl border bg-card p-4">
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <stat.icon className="size-4" />
                     {stat.label}
@@ -115,8 +124,8 @@ export function OverviewPage() {
             <section className="rounded-xl border bg-card p-4">
               <div className="flex items-center gap-2">
                 <TrendingUpIcon className="size-4 text-muted-foreground" />
-                <h2 className="font-semibold">Revenue</h2>
-                <span className="text-sm text-muted-foreground">Last 30 days</span>
+                <h2 className="font-semibold">{t.home.revenue}</h2>
+                <span className="text-sm text-muted-foreground">{t.home.last30Days}</span>
               </div>
               <div className="mt-4 h-60">
                 {data ? <RevenueChart data={data.daily} /> : <Skeleton className="h-full w-full" />}
@@ -125,19 +134,19 @@ export function OverviewPage() {
 
             <DataSheet
               icon={ShoppingCartIcon}
-              title="Recent orders"
-              status={isPending ? "Loading…" : undefined}
+              title={t.home.recentOrders}
+              status={isPending ? t.common.loading : undefined}
               actions={
                 <Button variant="ghost" onClick={() => void navigate({ to: "/orders" })}>
-                  View all
+                  {t.common.viewAll}
                 </Button>
               }
-              columns={ORDER_COLUMNS}
+              columns={columns}
               rows={data?.recent_orders ?? []}
               getRowId={(o) => o.id}
               onRowClick={(o) => void navigate({ to: "/orders", search: { order: o.id } })}
               loading={isPending}
-              emptyText="No orders yet"
+              emptyText={t.home.noOrders}
             />
           </div>
         )}

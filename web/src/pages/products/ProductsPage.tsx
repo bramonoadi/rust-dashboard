@@ -14,7 +14,7 @@ import {
   SearchIcon,
   Trash2Icon,
 } from "lucide-react"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -32,30 +32,27 @@ import { Page } from "@/components/layout/Page"
 import { DataSheet } from "@/components/sheet/DataSheet"
 import { PanelTabs } from "@/components/sheet/PanelTabs"
 import { useSheetSearch } from "@/components/sheet/useSheetSearch"
-import { STOCK_LEVEL_LABEL } from "@/config/app"
 import { errorMessage } from "@/lib/api"
 import { formatNumber } from "@/lib/format"
+import { useT } from "@/lib/i18n"
 import { meQuery } from "@/services/auth"
 import { productsQuery } from "@/services/products"
 import { DeleteProductDialog } from "./DeleteProductDialog"
 import { ProductFormDialog } from "./ProductFormDialog"
-import { PRODUCT_COLUMNS } from "./product-columns"
+import { productColumns } from "./product-columns"
 
 import type { Product, StockLevel } from "@/types/api"
 import type { ProductsSearch } from "./search"
 
 const PER_PAGE = 20
 
-const SORT_OPTIONS: { value: NonNullable<ProductsSearch["sort"]>; label: string }[] = [
-  { value: "name", label: "Name" },
-  { value: "sku", label: "SKU" },
-  { value: "price", label: "Price" },
-  { value: "stock", label: "Stock" },
-  { value: "sold_30d", label: "Sold (30 days)" },
-  { value: "created_at", label: "Date added" },
-]
+const SORT_OPTIONS: NonNullable<ProductsSearch["sort"]>[] = ["name", "sku", "price", "stock", "sold_30d", "created_at"]
+const STOCK_LEVELS: StockLevel[] = ["in", "low", "out"]
 
 export function ProductsPage() {
+  const t = useT()
+  const columns = useMemo(() => productColumns(t), [t])
+  const sortLabels = t.products.sort
   const search = useSearch({ from: "/_app/products" })
   const navigate = useNavigate({ from: "/products" })
   const { data: me } = useQuery(meQuery)
@@ -102,7 +99,7 @@ export function ProductsPage() {
   const tabs = [
     {
       id: "all",
-      label: "All",
+      label: t.common.all,
       icon: LayoutGridIcon,
       count: search.stock ? undefined : total,
       onSelect: () => setSearch({ stock: undefined, page: undefined }),
@@ -111,7 +108,7 @@ export function ProductsPage() {
       ? [
           {
             id: search.stock,
-            label: STOCK_LEVEL_LABEL[search.stock],
+            label: t.stockLevel[search.stock],
             icon: PackageIcon,
             count: total,
             onClose: () => setSearch({ stock: undefined, page: undefined }),
@@ -122,12 +119,12 @@ export function ProductsPage() {
 
   return (
     <Page
-      title="Products"
+      title={t.products.title}
       icon={PackageIcon}
       actions={
         canEdit && (
           <Button variant="outline" className="rounded-full" onClick={() => setSearch({ new: true })}>
-            <PlusIcon /> New product
+            <PlusIcon /> {t.products.newProduct}
           </Button>
         )
       }
@@ -138,27 +135,27 @@ export function ProductsPage() {
         <DataSheet
           className="flex-1"
           icon={PackageIcon}
-          title="Products"
-          status={isPending ? "Loading…" : isFetching ? "Updating…" : undefined}
+          title={t.products.title}
+          status={isPending ? t.common.loading : isFetching ? t.common.updating : undefined}
           actions={
             <>
               <DropdownMenu>
                 <DropdownMenuTrigger render={<Button variant="ghost" />}>
-                  <ListFilterIcon /> <span className="hidden sm:inline">Filter</span>
+                  <ListFilterIcon /> <span className="hidden sm:inline">{t.sheet.filter}</span>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-44">
                   <DropdownMenuGroup>
-                    <DropdownMenuLabel>Stock</DropdownMenuLabel>
+                    <DropdownMenuLabel>{t.products.stockLabel}</DropdownMenuLabel>
                     <DropdownMenuRadioGroup
                       value={search.stock ?? "all"}
                       onValueChange={(v) =>
                         setSearch({ stock: v === "all" ? undefined : (v as StockLevel), page: undefined })
                       }
                     >
-                      <DropdownMenuRadioItem value="all">All products</DropdownMenuRadioItem>
-                      {Object.entries(STOCK_LEVEL_LABEL).map(([value, label]) => (
+                      <DropdownMenuRadioItem value="all">{t.products.allProducts}</DropdownMenuRadioItem>
+                      {STOCK_LEVELS.map((value) => (
                         <DropdownMenuRadioItem key={value} value={value}>
-                          {label}
+                          {t.stockLevel[value]}
                         </DropdownMenuRadioItem>
                       ))}
                     </DropdownMenuRadioGroup>
@@ -168,18 +165,18 @@ export function ProductsPage() {
 
               <DropdownMenu>
                 <DropdownMenuTrigger render={<Button variant="ghost" />}>
-                  <ArrowUpDownIcon /> <span className="hidden sm:inline">Sort</span>
+                  <ArrowUpDownIcon /> <span className="hidden sm:inline">{t.sheet.sort}</span>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-44">
                   <DropdownMenuGroup>
-                    <DropdownMenuLabel>Sort by</DropdownMenuLabel>
+                    <DropdownMenuLabel>{t.sheet.sortBy}</DropdownMenuLabel>
                     <DropdownMenuRadioGroup
                       value={sort}
                       onValueChange={(v) => setSearch({ sort: v as ProductsSearch["sort"], page: undefined })}
                     >
-                      {SORT_OPTIONS.map((o) => (
-                        <DropdownMenuRadioItem key={o.value} value={o.value}>
-                          {o.label}
+                      {SORT_OPTIONS.map((value) => (
+                        <DropdownMenuRadioItem key={value} value={value}>
+                          {sortLabels[value]}
                         </DropdownMenuRadioItem>
                       ))}
                     </DropdownMenuRadioGroup>
@@ -187,8 +184,8 @@ export function ProductsPage() {
                   <DropdownMenuSeparator />
                   <DropdownMenuGroup>
                     <DropdownMenuRadioGroup value={dir} onValueChange={(v) => setSearch({ dir: v as "asc" | "desc" })}>
-                      <DropdownMenuRadioItem value="asc">Ascending</DropdownMenuRadioItem>
-                      <DropdownMenuRadioItem value="desc">Descending</DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="asc">{t.sheet.ascending}</DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="desc">{t.sheet.descending}</DropdownMenuRadioItem>
                     </DropdownMenuRadioGroup>
                   </DropdownMenuGroup>
                 </DropdownMenuContent>
@@ -198,7 +195,7 @@ export function ProductsPage() {
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Export this page as CSV"
+                aria-label={t.sheet.exportCsv}
                 onClick={exportCsv}
                 disabled={!data?.items.length}
               >
@@ -210,22 +207,22 @@ export function ProductsPage() {
             <>
               <label className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-sm sm:max-w-xs">
                 <SearchIcon className="size-4 text-muted-foreground" />
-                <span className="sr-only">Search by name or SKU</span>
+                <span className="sr-only">{t.products.searchPlaceholder}</span>
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search by name or SKU"
+                  placeholder={t.products.searchPlaceholder}
                   className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
                 />
               </label>
               {search.q && (
                 <Button variant="ghost" size="sm" onClick={() => setQuery("")}>
-                  Clear
+                  {t.common.clear}
                 </Button>
               )}
             </>
           }
-          columns={PRODUCT_COLUMNS}
+          columns={columns}
           rows={data?.items ?? []}
           getRowId={(p: Product) => p.id}
           firstRowNumber={(page - 1) * PER_PAGE + 1}
@@ -236,17 +233,17 @@ export function ProductsPage() {
               ? (p) => (
                   <DropdownMenu>
                     <DropdownMenuTrigger
-                      render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${p.name}`} />}
+                      render={<Button variant="ghost" size="icon-sm" aria-label={t.sheet.actionsFor(p.name)} />}
                     >
                       <EllipsisIcon />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-36">
                       <DropdownMenuItem onClick={() => setEditing(p)}>
-                        <PencilIcon /> Edit
+                        <PencilIcon /> {t.common.edit}
                       </DropdownMenuItem>
                       {canDelete && (
                         <DropdownMenuItem variant="destructive" onClick={() => setDeleting(p)}>
-                          <Trash2Icon /> Delete
+                          <Trash2Icon /> {t.common.delete}
                         </DropdownMenuItem>
                       )}
                     </DropdownMenuContent>
@@ -257,10 +254,10 @@ export function ProductsPage() {
           loading={isPending}
           emptyText={
             isError
-              ? `Could not load products: ${errorMessage(error)}`
+              ? t.products.loadError(errorMessage(error))
               : search.q || search.stock
-                ? "No products match these filters"
-                : "No products yet"
+                ? t.products.noMatch
+                : t.products.empty
           }
           minRows={12}
           footer={
@@ -269,19 +266,17 @@ export function ProductsPage() {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="Previous page"
+                  aria-label={t.sheet.previousPage}
                   disabled={page <= 1}
                   onClick={() => setSearch({ page: page - 1 > 1 ? page - 1 : undefined })}
                 >
                   <ChevronLeftIcon />
                 </Button>
-                <span className="px-1 text-sm tabular-nums">
-                  Page {page} of {pageCount}
-                </span>
+                <span className="px-1 text-sm tabular-nums">{t.sheet.page(page, pageCount)}</span>
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="Next page"
+                  aria-label={t.sheet.nextPage}
                   disabled={page >= pageCount}
                   onClick={() => setSearch({ page: page + 1 })}
                 >
@@ -289,7 +284,7 @@ export function ProductsPage() {
                 </Button>
               </div>
               <span className="ml-auto text-sm text-muted-foreground tabular-nums">
-                {formatNumber(total)} rows · {PRODUCT_COLUMNS.length} columns
+                {t.sheet.rowsColumns(formatNumber(total), columns.length)}
               </span>
             </>
           }
