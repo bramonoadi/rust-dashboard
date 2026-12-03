@@ -24,6 +24,8 @@ interface PanelTabsProps {
 
 /** The tab strip above the sheet in the design ("All 1 | Competitor research ×"). */
 export function PanelTabs({ tabs, activeId, trailing }: PanelTabsProps) {
+  // A lone tab has nothing to stand out from, so it shows as a plain heading.
+  const highlight = tabs.length > 1
   return (
     <div className="flex h-12 shrink-0 items-center gap-1 overflow-x-auto" role="tablist">
       {tabs.map((tab, i) => {
@@ -34,7 +36,7 @@ export function PanelTabs({ tabs, activeId, trailing }: PanelTabsProps) {
             <div
               className={cn(
                 "flex h-9 items-center gap-2 rounded-lg px-3 text-sm whitespace-nowrap",
-                active ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground",
+                active ? cn("text-foreground", highlight && "bg-muted") : "text-muted-foreground hover:text-foreground",
               )}
             >
               <button
