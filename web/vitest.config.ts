@@ -1,6 +1,6 @@
 import { defineConfig, mergeConfig } from 'vitest/config'
 
-import viteConfig from './vite.config'
+import viteConfig from './vite.config.ts'
 
 // Reuses the app's Vite config (aliases, React plugin) and runs tests in jsdom.
 export default mergeConfig(
