@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useMemo, useState } from "react
 import type { ReactNode } from "react"
 
 interface SidebarState {
-  /** Desktop: sidebar hidden to give the content the full width. */
+  /** Desktop: sidebar shrunk to an icon rail to give the content more width. */
   collapsed: boolean
   toggleCollapsed: () => void
   /** Mobile: drawer open. */

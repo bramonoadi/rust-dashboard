@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
-import { MenuIcon, PanelLeftIcon, SearchIcon } from "lucide-react"
+import { MenuIcon, SearchIcon } from "lucide-react"
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -44,10 +44,9 @@ export function Page({ title, icon: Icon, actions, children }: PageProps) {
 }
 
 function SidebarButtons() {
-  const { collapsed, toggleCollapsed, setMobileOpen } = useSidebar()
+  const { setMobileOpen } = useSidebar()
   return (
-    <>
-      <Button
+    <Button
         variant="ghost"
         size="icon-sm"
         className="text-muted-foreground lg:hidden"
@@ -55,19 +54,7 @@ function SidebarButtons() {
         onClick={() => setMobileOpen(true)}
       >
         <MenuIcon />
-      </Button>
-      {collapsed && (
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="hidden text-muted-foreground lg:inline-flex"
-          aria-label="Show sidebar"
-          onClick={toggleCollapsed}
-        >
-          <PanelLeftIcon />
-        </Button>
-      )}
-    </>
+    </Button>
   )
 }
 

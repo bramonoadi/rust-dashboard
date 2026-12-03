@@ -34,7 +34,7 @@ function ShellLayout() {
 
   return (
     <div className="flex h-dvh overflow-hidden bg-sidebar">
-      {!collapsed && <Sidebar className="hidden lg:flex" />}
+      <Sidebar rail={collapsed} className="hidden lg:flex" />
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="left" className="w-64 border-r-0 p-0 lg:hidden" showCloseButton={false}>
