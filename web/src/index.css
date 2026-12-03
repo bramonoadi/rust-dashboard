@@ -138,14 +138,18 @@
   html {
     @apply font-sans antialiased;
     }
-  /* Thin, theme-coloured scrollbars everywhere. */
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in oklab, var(--muted-foreground) 35%, transparent) transparent;
+  /* Thin, theme-coloured scrollbars everywhere. Chrome/Safari use the
+     ::-webkit-scrollbar rules (they ignore them once scrollbar-width is set),
+     so the standard properties are only for browsers without them (Firefox). */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in oklab, var(--muted-foreground) 35%, transparent) transparent;
+      }
     }
   ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 2px;
+    height: 2px;
     }
   ::-webkit-scrollbar-track {
     background: transparent;
